@@ -227,9 +227,13 @@ impl SigchldBlock {
             if remaining.is_zero() {
                 return Ok(false);
             }
+            #[cfg(target_pointer_width = "64")]
+            let tv_nsec = libc::c_long::from(remaining.subsec_nanos());
+            #[cfg(target_pointer_width = "32")]
+            let tv_nsec = remaining.subsec_nanos() as libc::c_long;
             let timeout = libc::timespec {
                 tv_sec: remaining.as_secs() as libc::time_t,
-                tv_nsec: remaining.subsec_nanos() as libc::c_long,
+                tv_nsec,
             };
             // SIGCHLD stays blocked between waitpid and sigtimedwait to avoid lost wakeups.
             if unsafe {
