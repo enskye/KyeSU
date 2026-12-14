@@ -179,7 +179,7 @@ class ModuleViewModel(
         _uiState.update { state ->
             state.copy(
                 searchStatus = status.copy(
-                    resultStatus = if (cleared) SearchStatus.ResultStatus.DEFAULT else state.searchStatus.resultStatus,
+                    resultStatus = if (textChanged) searchLoadingStatusFor(text) else state.searchStatus.resultStatus,
                 ),
                 searchResults = if (cleared) emptyList() else state.searchResults,
             )
@@ -282,6 +282,7 @@ class ModuleViewModel(
     }
 
     private fun ModuleUiState.withSearchResults(text: String, results: List<Module>): ModuleUiState {
+        if (searchStatus.searchText != text) return this
         return copy(
             searchResults = results,
             searchStatus = searchStatus.copy(resultStatus = searchResultStatusFor(text, results.isEmpty())),

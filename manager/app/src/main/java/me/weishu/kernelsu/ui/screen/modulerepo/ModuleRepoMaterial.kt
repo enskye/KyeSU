@@ -53,9 +53,9 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.SnackbarHostState
@@ -85,7 +85,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -108,7 +107,7 @@ import me.weishu.kernelsu.ui.component.material.SegmentedItemContainer
 import me.weishu.kernelsu.ui.component.material.SegmentedListItem
 import me.weishu.kernelsu.ui.component.material.TonalCard
 import me.weishu.kernelsu.ui.component.material.TopBarBackButton
-import me.weishu.kernelsu.ui.component.material.expressiveTopAppBarColors
+import me.weishu.kernelsu.ui.component.material.ExpressiveTopAppBar
 import me.weishu.kernelsu.ui.component.statustag.StatusTag
 import me.weishu.kernelsu.ui.screen.module.ExpandableDescriptionText
 import me.weishu.kernelsu.ui.screen.scriptrun.lastRunText
@@ -132,6 +131,7 @@ fun ModuleRepoScreenMaterial(
     val iconLoader = rememberRepoIconLoader()
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+    val searchBarScrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
     val snackbarHostState = remember { SnackbarHostState() }
 
     ExpressiveScaffold(
@@ -143,6 +143,7 @@ fun ModuleRepoScreenMaterial(
                 onSearchTextChange = actions.onSearchTextChange,
                 onClearClick = actions.onClearSearch,
                 scrollBehavior = scrollBehavior,
+                searchBarScrollBehavior = searchBarScrollBehavior,
                 navigationIcon = {
                     TopBarBackButton(onClick = actions.onBack)
                 },
@@ -277,7 +278,8 @@ fun ModuleRepoScreenMaterial(
                     listState = listState,
                     modifier = Modifier
                         .fillMaxSize()
-                        .nestedScroll(scrollBehavior.nestedScrollConnection),
+                        .nestedScroll(scrollBehavior.nestedScrollConnection)
+                        .nestedScroll(searchBarScrollBehavior.nestedScrollConnection),
                     onModuleClick = actions.onOpenRepoDetail
                 )
             }
@@ -384,9 +386,7 @@ private fun RepoModuleList(
                             RepoModuleIcon(iconLoader, module.iconUrl, Modifier.padding(end = 8.dp))
                             Text(
                                 text = module.moduleName,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                lineHeight = MaterialTheme.typography.bodySmall.lineHeight,
+                                style = MaterialTheme.typography.titleMediumEmphasized,
                             )
                         }
                     }
@@ -493,7 +493,7 @@ fun ModuleRepoDetailScreenMaterial(
 
     ExpressiveScaffold(
         topBar = {
-            LargeFlexibleTopAppBar(
+            ExpressiveTopAppBar(
                 title = { Text(text = state.detail?.module?.moduleName ?: module.moduleName) },
                 navigationIcon = {
                     TopBarBackButton(onClick = actions.onBack)
@@ -508,7 +508,6 @@ fun ModuleRepoDetailScreenMaterial(
                         }
                     }
                 },
-                colors = expressiveTopAppBarColors(),
                 scrollBehavior = scrollBehavior
             )
         },
@@ -897,14 +896,7 @@ private fun InfoLinkItem(
     uriHandler: UriHandler,
 ) {
     SegmentedListItem(
-        headlineContent = {
-            Text(
-                text = headline,
-                fontSize = MaterialTheme.typography.bodyMedium.fontSize,
-                lineHeight = MaterialTheme.typography.bodyMedium.lineHeight,
-                fontFamily = MaterialTheme.typography.bodyMedium.fontFamily
-            )
-        },
+        headlineContent = { Text(text = headline) },
         supportingContent = supporting?.let { { Text(text = it) } },
         trailingContent = url?.takeIf { it.isNotEmpty() }?.let { link ->
             {

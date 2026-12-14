@@ -38,7 +38,6 @@ import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -70,7 +69,7 @@ import me.weishu.kernelsu.ui.component.material.ExpressiveScaffold
 import me.weishu.kernelsu.ui.component.material.SegmentedColumn
 import me.weishu.kernelsu.ui.component.material.SegmentedListItem
 import me.weishu.kernelsu.ui.component.material.TonalCard
-import me.weishu.kernelsu.ui.component.material.expressiveTopAppBarColors
+import me.weishu.kernelsu.ui.component.material.ExpressiveTopAppBar
 import me.weishu.kernelsu.ui.component.rebootlistpopup.RebootListPopup
 import me.weishu.kernelsu.ui.component.statustag.StatusTag
 
@@ -83,15 +82,15 @@ fun HomePagerMaterial(
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
 
     ExpressiveScaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = { TopBar(scrollBehavior = scrollBehavior) },
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .padding(innerPadding)
-                .nestedScroll(scrollBehavior.nestedScrollConnection)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
+                .padding(start = 16.dp, top = 16.dp, end = 16.dp),
             verticalArrangement = Arrangement.spacedBy(13.dp)
         ) {
             if (state.checkUpdateEnabled) {
@@ -183,10 +182,9 @@ private fun UpdateCard(
 private fun TopBar(
     scrollBehavior: TopAppBarScrollBehavior? = null
 ) {
-    LargeFlexibleTopAppBar(
+    ExpressiveTopAppBar(
         title = { Text(stringResource(R.string.app_name)) },
         actions = { RebootListPopup() },
-        colors = expressiveTopAppBarColors(),
         windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
         scrollBehavior = scrollBehavior
     )
@@ -363,7 +361,10 @@ private fun SupportLinks(
 ) {
     val learnMoreUrl = stringResource(R.string.home_learn_kernelsu_url)
 
-    SegmentedColumn(modifier = modifier.fillMaxWidth()) {
+    SegmentedColumn(
+        modifier = modifier.fillMaxWidth(),
+        title = stringResource(R.string.home_group_resources),
+    ) {
         item {
             SegmentedListItem(
                 onClick = { onOpenUrl("https://patreon.com/weishu") },
@@ -433,7 +434,10 @@ private fun InfoCard(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(13.dp),
     ) {
-        SegmentedColumn(modifier = Modifier.fillMaxWidth()) {
+        SegmentedColumn(
+            modifier = Modifier.fillMaxWidth(),
+            title = stringResource(R.string.home_group_system),
+        ) {
             item {
                 InfoCardItem(
                     icon = Icons.Filled.Tag,
@@ -463,7 +467,10 @@ private fun InfoCard(
                 )
             }
         }
-        SegmentedColumn(modifier = Modifier.fillMaxWidth()) {
+        SegmentedColumn(
+            modifier = Modifier.fillMaxWidth(),
+            title = stringResource(R.string.home_group_security),
+        ) {
             item {
                 InfoCardItem(
                     icon = Icons.Filled.Security,

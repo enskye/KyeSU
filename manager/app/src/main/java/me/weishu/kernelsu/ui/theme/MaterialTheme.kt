@@ -43,7 +43,6 @@ fun MaterialKernelSUTheme(
     MaterialExpressiveTheme(
         colorScheme = animatedColorScheme,
         motionScheme = MotionScheme.expressive(),
-        typography = Typography,
         content = {
             MonetColorsProvider.UpdateCss(colorScheme)
             content()

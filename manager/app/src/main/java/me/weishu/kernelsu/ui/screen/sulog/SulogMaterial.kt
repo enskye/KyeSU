@@ -41,6 +41,7 @@ import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
@@ -84,6 +85,7 @@ fun SulogScreenMaterial(
     actions: SulogActions,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+    val searchBarScrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
     val pullToRefreshState = rememberPullToRefreshState()
     val listState = rememberLazyListState()
     val searchListState = rememberLazyListState()
@@ -124,12 +126,6 @@ fun SulogScreenMaterial(
                     TopBarBackButton(onClick = actions.onBack)
                 },
                 actions = {
-                    IconButton(onClick = actions.onCleanFile) {
-                        Icon(
-                            imageVector = Icons.Filled.DeleteSweep,
-                            contentDescription = stringResource(R.string.sulog_clean_title),
-                        )
-                    }
                     IconButton(onClick = { showFilterMenu = true }) {
                         Icon(
                             imageVector = Icons.Filled.FilterList,
@@ -162,8 +158,15 @@ fun SulogScreenMaterial(
                             }
                         }
                     }
+                    IconButton(onClick = actions.onCleanFile) {
+                        Icon(
+                            imageVector = Icons.Filled.DeleteSweep,
+                            contentDescription = stringResource(R.string.sulog_clean_title),
+                        )
+                    }
                 },
                 scrollBehavior = scrollBehavior,
+                searchBarScrollBehavior = searchBarScrollBehavior,
                 searchContent = { bottomPadding, _ ->
                     val latestVisibleEntries = rememberUpdatedState(state.visibleEntries)
                     ScrollToTopOnChange(
@@ -220,7 +223,8 @@ fun SulogScreenMaterial(
                 state = listState,
                 modifier = Modifier
                     .fillMaxSize()
-                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+                    .nestedScroll(scrollBehavior.nestedScrollConnection)
+                    .nestedScroll(searchBarScrollBehavior.nestedScrollConnection),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp),
             ) {
                 item {
@@ -382,12 +386,12 @@ private fun SulogMessageCard(
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(title, color = colorScheme.onSurfaceVariant)
+            Text(title, style = typography.titleMedium, color = colorScheme.onSurfaceVariant)
             if (summary != null) {
                 Text(
                     summary,
                     color = colorScheme.onSurfaceVariant,
-                    fontSize = typography.bodySmall.fontSize,
+                    style = typography.bodyMedium,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )

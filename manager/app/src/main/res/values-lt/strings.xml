@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="search_placeholder">Ieškoti</string>
+    <string name="search_apps">Ieškoti programų</string>
+    <string name="search_modules">Ieškoti modulių</string>
+    <string name="search_clear">Išvalyti paiešką</string>
+    <string name="search_no_results">Rezultatų nėra</string>
+    <string name="navigate_back">Atgal</string>
     <string name="home_fingerprint">Pirštų atspaudas</string>
     <string name="selinux_status_disabled">Išjungta</string>
     <string name="selinux_status_enforcing">Priverstinas</string>
@@ -90,5 +96,14 @@
     <string name="settings_theme_pure_black">Visiškai juodas fonas</string>
     <string name="settings_theme_pure_black_summary">Naudoti visiškai juodą foną tamsiuoju režimu</string>
     <string name="settings_theme_group_interface">Sąsaja</string>
+    <string name="home_group_system">Sistemos informacija</string>
+    <string name="home_group_security">Sauga</string>
+    <string name="home_group_resources">Pagalba ir ištekliai</string>
+    <string name="settings_group_updates">Atnaujinimai</string>
+    <string name="settings_group_profiles">Programėlių profiliai</string>
+    <string name="settings_group_kernel">Branduolio funkcijos</string>
+    <string name="settings_group_advanced">Išplėstiniai nustatymai</string>
+    <string name="settings_group_installation">Diegimas</string>
+    <string name="settings_group_support">Pagalba ir informacija</string>
     <string name="settings_theme_group_navigation">Naršymas</string>
 </resources>

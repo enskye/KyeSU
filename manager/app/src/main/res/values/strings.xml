@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="search_placeholder">Search</string>
+    <string name="search_apps">Search apps</string>
+    <string name="search_modules">Search modules</string>
+    <string name="search_clear">Clear search</string>
+    <string name="search_no_results">No results</string>
+    <string name="navigate_back">Back</string>
     <string name="home">Home</string>
     <string name="home_not_installed">Not installed</string>
     <string name="home_click_to_install">Tap to install</string>
@@ -253,6 +259,15 @@
     <string name="settings_theme_pure_black">Pure black background</string>
     <string name="settings_theme_pure_black_summary">Use a pure black background in dark mode</string>
     <string name="settings_theme_group_interface">Interface</string>
+    <string name="home_group_system">System information</string>
+    <string name="home_group_security">Security</string>
+    <string name="home_group_resources">Help and resources</string>
+    <string name="settings_group_updates">Updates</string>
+    <string name="settings_group_profiles">App profiles</string>
+    <string name="settings_group_kernel">Kernel features</string>
+    <string name="settings_group_advanced">Advanced</string>
+    <string name="settings_group_installation">Installation</string>
+    <string name="settings_group_support">Support and information</string>
     <string name="settings_theme_group_navigation">Navigation</string>
     <string name="settings_monet">Enable Monet</string>
     <string name="settings_key_color">Key color</string>

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -38,6 +39,7 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
@@ -67,6 +69,7 @@ import me.weishu.kernelsu.ui.component.AppIconImage
 import me.weishu.kernelsu.ui.component.ScrollToTopOnChange
 import me.weishu.kernelsu.ui.component.material.ExpressiveScaffold
 import me.weishu.kernelsu.ui.component.material.SearchAppBar
+import me.weishu.kernelsu.ui.component.material.withoutFloatingSearchBar
 import me.weishu.kernelsu.ui.component.material.SegmentedColumn
 import me.weishu.kernelsu.ui.component.material.SegmentedItem
 import me.weishu.kernelsu.ui.component.material.SegmentedListItem
@@ -81,6 +84,8 @@ fun SuperUserPagerMaterial(
     bottomInnerPadding: Dp,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+    val searchBarScrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
+    var floatingSearchBarHeight by remember { mutableStateOf(0.dp) }
     val listState = rememberLazyListState()
     val searchListState = rememberLazyListState()
     val refreshTick = remember { mutableIntStateOf(0) }
@@ -99,6 +104,10 @@ fun SuperUserPagerMaterial(
             SearchAppBar(
                 snackbarHostState = snackbarHostState,
                 title = { Text(stringResource(R.string.superuser)) },
+                searchBarScrollBehavior = searchBarScrollBehavior,
+                onFloatingSearchBarHeightChanged = { floatingSearchBarHeight = it },
+                placeholder = R.string.search_apps,
+                resultStatus = uiState.searchStatus.resultStatus,
                 searchText = localSearchText,
                 onSearchTextChange = {
                     localSearchText = it
@@ -250,13 +259,12 @@ fun SuperUserPagerMaterial(
                     }
                     LazyColumn(
                         state = searchListState,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .nestedScroll(scrollBehavior.nestedScrollConnection),
+                        modifier = Modifier.fillMaxSize(),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                         contentPadding = PaddingValues(
                             start = 16.dp,
                             end = 16.dp,
+                            top = 8.dp,
                             bottom = 16.dp + bottomPadding
                         ),
                     ) {
@@ -284,14 +292,12 @@ fun SuperUserPagerMaterial(
                     }
                     LazyColumn(
                         state = searchListState,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .nestedScroll(scrollBehavior.nestedScrollConnection),
+                        modifier = Modifier.fillMaxSize(),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                         contentPadding = PaddingValues(
                             start = 16.dp,
                             end = 16.dp,
-                            top = 0.dp,
+                            top = 8.dp,
                             bottom = 16.dp + bottomPadding
                         ),
                     ) {
@@ -313,7 +319,7 @@ fun SuperUserPagerMaterial(
         PullToRefreshBox(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding.withoutFloatingSearchBar(floatingSearchBarHeight)),
             isRefreshing = uiState.isRefreshing,
             onRefresh = {
                 haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
@@ -323,7 +329,7 @@ fun SuperUserPagerMaterial(
             state = pullToRefreshState,
             indicator = {
                 PullToRefreshDefaults.LoadingIndicator(
-                    modifier = Modifier.align(Alignment.TopCenter),
+                    modifier = Modifier.align(Alignment.TopCenter).offset(y = floatingSearchBarHeight),
                     isRefreshing = uiState.isRefreshing,
                     state = pullToRefreshState,
                 )
@@ -344,14 +350,16 @@ fun SuperUserPagerMaterial(
 
             LazyColumn(
                 state = listState,
+                // Let the bars expand before pull-to-refresh handles the remaining drag.
                 modifier = Modifier
                     .fillMaxSize()
-                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+                    .nestedScroll(scrollBehavior.nestedScrollConnection)
+                    .nestedScroll(searchBarScrollBehavior.nestedScrollConnection),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
                 contentPadding = PaddingValues(
                     start = 16.dp,
                     end = 16.dp,
-                    top = 0.dp,
+                    top = floatingSearchBarHeight,
                     bottom = 16.dp + bottomInnerPadding
                 ),
             ) {

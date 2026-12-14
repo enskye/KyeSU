@@ -59,6 +59,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
@@ -113,7 +115,7 @@ fun SegmentedColumn(
                 text = title,
                 style = MaterialTheme.typography.titleSmallEmphasized,
                 color = colorScheme.primary,
-                modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)
+                modifier = Modifier.padding(start = 16.dp, bottom = 8.dp).semantics { heading() }
             )
         }
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -165,7 +167,7 @@ fun SegmentedColumn(
                 text = title,
                 style = MaterialTheme.typography.titleSmallEmphasized,
                 color = colorScheme.primary,
-                modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)
+                modifier = Modifier.padding(start = 16.dp, bottom = 8.dp).semantics { heading() }
             )
         }
 
@@ -596,7 +598,11 @@ fun SegmentedTextField(
         headlineContent = {
             Column {
                 if (label.isNotEmpty()) {
-                    Text(text = label, color = if (isError) colorScheme.error else colors.contentColor)
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (isError) colorScheme.error else colors.contentColor,
+                    )
                 }
                 BasicTextField(
                     state = field,
@@ -612,11 +618,7 @@ fun SegmentedTextField(
                         },
                     enabled = enabled,
                     readOnly = readOnly,
-                    textStyle = textStyle.copy(
-                        colors.supportingContentColor,
-                        fontSize = MaterialTheme.typography.bodyMedium.fontSize,
-                        lineHeight = MaterialTheme.typography.bodyMedium.lineHeight
-                    ),
+                    textStyle = textStyle.copy(color = colors.supportingContentColor),
                     keyboardOptions = keyboardOptions,
                     lineLimits = lineLimits,
                     inputTransformation = inputTransformation,
@@ -628,7 +630,7 @@ fun SegmentedTextField(
                                 CompositionLocalProvider(
                                     LocalContentColor provides colors.supportingContentColor
                                 ) {
-                                    ProvideTextStyle(value = MaterialTheme.typography.bodyMedium) {
+                                    ProvideTextStyle(value = textStyle) {
                                         placeholder()
                                     }
                                 }
