@@ -97,6 +97,7 @@ fun SearchAppBar(
     onFloatingSearchBarHeightChanged: ((Dp) -> Unit)? = null,
     @StringRes placeholder: Int = R.string.search_placeholder,
     resultStatus: SearchStatus.ResultStatus? = null,
+    belowSearchBar: @Composable () -> Unit = {},
     defaultContent: @Composable BoxScope.(bottomPadding: Dp, closeSearch: () -> Unit) -> Unit = { _, _ -> },
     searchContent: @Composable BoxScope.(bottomPadding: Dp, closeSearch: () -> Unit) -> Unit = { _, _ -> }
 ) {
@@ -279,6 +280,7 @@ fun SearchAppBar(
             colors = SearchBarDefaults.colors(containerColor = searchBarColor),
             shadowElevation = if (floating) 6.dp else SearchBarDefaults.ShadowElevation,
         )
+        belowSearchBar()
     }
 
     ExpandedFullScreenContainedSearchBar(

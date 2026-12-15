@@ -1,5 +1,6 @@
 package me.weishu.kernelsu.ui.screen.superuser
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -8,19 +9,24 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.automirrored.outlined.Article
@@ -30,6 +36,7 @@ import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.CheckableDropdownMenuItem
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuPopup
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -53,6 +60,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,6 +85,26 @@ import me.weishu.kernelsu.ui.component.statustag.StatusTag
 import me.weishu.kernelsu.ui.util.ownerNameForUid
 import me.weishu.kernelsu.ui.viewmodel.AppSortType
 
+private enum class AppCategory(@StringRes val label: Int) {
+    All(R.string.superuser_category_all),
+    Superuser(R.string.superuser),
+    Umount(R.string.superuser_category_umount),
+    Custom(R.string.profile_custom);
+
+    fun prioritize(apps: List<GroupedApps>): List<GroupedApps> {
+        if (this == All) return apps
+        val (matching, remaining) = apps.partition { group ->
+            when (this) {
+                All -> true
+                Superuser -> group.anyAllowSu
+                Umount -> group.shouldUmount
+                Custom -> group.anyCustom
+            }
+        }
+        return matching + remaining
+    }
+}
+
 @Composable
 fun SuperUserPagerMaterial(
     uiState: SuperUserUiState,
@@ -87,6 +115,10 @@ fun SuperUserPagerMaterial(
     val searchBarScrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
     var floatingSearchBarHeight by remember { mutableStateOf(0.dp) }
     val listState = rememberLazyListState()
+    var category by rememberSaveable { mutableStateOf(AppCategory.All) }
+    val orderedApps = remember(uiState.groupedApps, category) {
+        category.prioritize(uiState.groupedApps)
+    }
     val searchListState = rememberLazyListState()
     val refreshTick = remember { mutableIntStateOf(0) }
     val pullToRefreshState = rememberPullToRefreshState()
@@ -253,6 +285,30 @@ fun SuperUserPagerMaterial(
                     }
                 },
                 scrollBehavior = scrollBehavior,
+                belowSearchBar = {
+                    AnimatedVisibility(
+                        visible = scrollBehavior.state.collapsedFraction == 0f,
+                        enter = expandVertically() + fadeIn(),
+                        exit = shrinkVertically() + fadeOut(),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                                .horizontalScroll(rememberScrollState())
+                                .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            AppCategory.entries.forEach { option ->
+                                FilterChip(
+                                    selected = category == option,
+                                    onClick = { category = option },
+                                    label = { Text(stringResource(option.label)) },
+                                )
+                            }
+                        }
+                    }
+                },
                 defaultContent = { bottomPadding, closeSearch ->
                     LaunchedEffect(localSearchText) {
                         searchListState.scrollToItem(0)
@@ -337,10 +393,11 @@ fun SuperUserPagerMaterial(
         ) {
             val expandedSearchUids = remember { mutableStateOf(setOf<Int>()) }
 
-            val latestGroupedApps = rememberUpdatedState(uiState.groupedApps)
+            val latestGroupedApps = rememberUpdatedState(orderedApps)
             val latestRefreshing = rememberUpdatedState(uiState.isRefreshing)
             ScrollToTopOnChange(
                 listState,
+                category,
                 uiState.sortConfig,
                 uiState.showSystemApps,
                 uiState.showOnlyPrimaryUserApps,
@@ -363,7 +420,7 @@ fun SuperUserPagerMaterial(
                     bottom = 16.dp + bottomInnerPadding
                 ),
             ) {
-                itemsIndexed(uiState.groupedApps, key = { _, item -> item.uid }) { index, group ->
+                itemsIndexed(orderedApps, key = { _, item -> item.uid }) { index, group ->
                     val expanded = expandedSearchUids.value.contains(group.uid)
                     val onToggleExpand = {
                         if (group.apps.size > 1) {
@@ -374,7 +431,7 @@ fun SuperUserPagerMaterial(
                             }
                         }
                     }
-                    SegmentedItem(index = index, count = uiState.groupedApps.size) {
+                    SegmentedItem(index = index, count = orderedApps.size) {
                         Column {
                             GroupItem(
                                 group = group,

@@ -31,6 +31,8 @@
     <string name="seccomp_status_filter">Filter</string>
     <string name="seccomp_status_unknown">Unknown</string>
     <string name="superuser">Superuser</string>
+    <string name="superuser_category_all">All</string>
+    <string name="superuser_category_umount">Umount</string>
     <string name="sulog_log_files">Log files</string>
     <string name="sulog_failed_to_load">Failed to load SU log</string>
     <string name="sulog_disabled_title">SU log is not enabled</string>
