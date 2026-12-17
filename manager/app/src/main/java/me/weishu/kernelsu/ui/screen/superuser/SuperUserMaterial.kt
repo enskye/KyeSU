@@ -310,6 +310,10 @@ fun SuperUserPagerMaterial(
                     }
                 },
                 defaultContent = { bottomPadding, closeSearch ->
+                    val remainingApps = remember(orderedApps, uiState.recentlyInstalledResults) {
+                        val recentUids = uiState.recentlyInstalledResults.mapTo(mutableSetOf()) { it.uid }
+                        orderedApps.filterNot { it.uid in recentUids }
+                    }
                     LaunchedEffect(localSearchText) {
                         searchListState.scrollToItem(0)
                     }
@@ -337,6 +341,15 @@ fun SuperUserPagerMaterial(
                                             )
                                         }
                                     }
+                                )
+                            }
+                        }
+                        itemsIndexed(remainingApps, key = { _, group -> group.uid }) { index, group ->
+                            SegmentedItem(index = index, count = remainingApps.size) {
+                                SearchGroupItem(
+                                    group = group,
+                                    closeSearch = closeSearch,
+                                    onOpenProfile = actions.onOpenProfile,
                                 )
                             }
                         }
