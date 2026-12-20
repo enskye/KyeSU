@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -26,7 +27,6 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -46,7 +46,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import me.weishu.kernelsu.R
 import me.weishu.kernelsu.data.script.PreparedScript
@@ -60,7 +59,7 @@ import me.weishu.kernelsu.ui.component.material.SegmentedSwitchItem
 import me.weishu.kernelsu.ui.component.material.SegmentedTextField
 import me.weishu.kernelsu.ui.component.material.TonalCard
 import me.weishu.kernelsu.ui.component.material.TopBarBackButton
-import me.weishu.kernelsu.ui.component.material.expressiveTopAppBarColors
+import me.weishu.kernelsu.ui.component.material.ExpressiveTopAppBar
 import me.weishu.kernelsu.ui.util.ShellHighlightColors
 import me.weishu.kernelsu.ui.util.rememberShellHighlight
 
@@ -117,7 +116,8 @@ internal fun ScriptRunScreenMaterial(
                     .fillMaxSize()
                     .imePadding()
                     .nestedScroll(scrollBehavior.nestedScrollConnection)
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScroll(rememberScrollState())
+                    .padding(top = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(13.dp)
             ) {
                 ScriptInfo(state, prepared, actions)
@@ -226,7 +226,7 @@ private fun ParamsForm(state: ScriptRunUiState, prepared: PreparedScript, action
                             label = param.label,
                             value = value,
                             onValueChange = { actions.onValueChange(param.key, it) },
-                            singleLine = true,
+                            lineLimits = TextFieldLineLimits.SingleLine,
                             isError = error != null,
                             placeholder = null,
                             keyboardOptions = if (param is ScriptParam.Integer) {
@@ -303,10 +303,9 @@ private fun TopBar(
     onBack: () -> Unit,
     scrollBehavior: TopAppBarScrollBehavior,
 ) {
-    LargeFlexibleTopAppBar(
+    ExpressiveTopAppBar(
         title = { Text(stringResource(R.string.script_run_title)) },
         navigationIcon = { TopBarBackButton(onClick = onBack) },
-        colors = expressiveTopAppBarColors(),
         windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
         scrollBehavior = scrollBehavior
     )

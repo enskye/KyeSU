@@ -26,6 +26,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -39,6 +40,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -84,6 +86,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
@@ -119,7 +122,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
@@ -138,12 +140,13 @@ import me.weishu.kernelsu.ui.component.dialog.rememberLoadingDialog
 import me.weishu.kernelsu.ui.component.material.ExpressiveScaffold
 import me.weishu.kernelsu.ui.component.material.ExpressiveSwitch
 import me.weishu.kernelsu.ui.component.material.SearchAppBar
+import me.weishu.kernelsu.ui.component.material.withoutFloatingSearchBar
 import me.weishu.kernelsu.ui.component.material.SnackBarHost
 import me.weishu.kernelsu.ui.component.material.TonalCard
 import me.weishu.kernelsu.ui.component.statustag.StatusTag
 import me.weishu.kernelsu.ui.theme.LocalModuleDescriptionMaxLines
 import me.weishu.kernelsu.ui.util.reboot
-import top.yukonga.miuix.kmp.nav.gesture.WindowNavigationEventBridge
+import me.weishu.kernelsu.ui.navigation3.WindowNavigationEventBridge
 
 @SuppressLint("StringFormatInvalid")
 @Composable
@@ -161,6 +164,8 @@ fun ModulePagerMaterial(
     val resource = LocalResources.current
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+    val searchBarScrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
+    var floatingSearchBarHeight by remember { mutableStateOf(0.dp) }
 
     val pullToRefreshState = rememberPullToRefreshState()
 
@@ -271,10 +276,34 @@ fun ModulePagerMaterial(
         }
     }
 
+    val moduleSearchContent: @Composable BoxScope.(Dp, () -> Unit) -> Unit = { bottomPadding, closeSearch ->
+        if (!uiState.magiskInstalled) {
+            val query = uiState.searchStatus.searchText
+            val modules = if (query.isBlank()) uiState.moduleList else uiState.searchResults
+            val latestModules = rememberUpdatedState(modules)
+            ScrollToTopOnChange(searchListState, query) { latestModules.value }
+            ModuleList(
+                bottomInnerPadding = bottomPadding,
+                topPadding = 8.dp,
+                modifier = Modifier.fillMaxSize(),
+                listState = searchListState,
+                displayModules = modules,
+                updateInfoMap = uiState.updateInfo,
+                actions = actions,
+                onModuleAddShortcut = { module, type -> onModuleAddShortcut(module, type) },
+                closeSearch = closeSearch,
+            )
+        }
+    }
+
     ExpressiveScaffold(
         topBar = {
             SearchAppBar(
                 title = { Text(stringResource(R.string.module)) },
+                searchBarScrollBehavior = searchBarScrollBehavior,
+                onFloatingSearchBarHeightChanged = { floatingSearchBarHeight = it },
+                placeholder = R.string.search_modules,
+                resultStatus = uiState.searchStatus.resultStatus,
                 searchText = uiState.searchStatus.searchText,
                 onSearchTextChange = actions.onSearchTextChange,
                 onClearClick = actions.onClearSearch,
@@ -367,23 +396,8 @@ fun ModulePagerMaterial(
                     }
                 },
                 scrollBehavior = scrollBehavior,
-                searchContent = { bottomPadding, closeSearch ->
-                    val latestSearchResults = rememberUpdatedState(uiState.searchResults)
-                    ScrollToTopOnChange(
-                        searchListState,
-                        uiState.searchStatus.searchText,
-                    ) { latestSearchResults.value }
-                    ModuleList(
-                        bottomInnerPadding = bottomPadding,
-                        modifier = Modifier.fillMaxSize(),
-                        listState = searchListState,
-                        displayModules = uiState.searchResults,
-                        updateInfoMap = uiState.updateInfo,
-                        actions = actions,
-                        onModuleAddShortcut = { module, type -> onModuleAddShortcut(module, type) },
-                        closeSearch = closeSearch,
-                    )
-                }
+                defaultContent = moduleSearchContent,
+                searchContent = moduleSearchContent,
             )
         },
         floatingActionButton = {
@@ -439,7 +453,7 @@ fun ModulePagerMaterial(
         PullToRefreshBox(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding.withoutFloatingSearchBar(floatingSearchBarHeight)),
             isRefreshing = uiState.isRefreshing,
             onRefresh = {
                 haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
@@ -449,7 +463,7 @@ fun ModulePagerMaterial(
             state = pullToRefreshState,
             indicator = {
                 PullToRefreshDefaults.LoadingIndicator(
-                    modifier = Modifier.align(Alignment.TopCenter),
+                    modifier = Modifier.align(Alignment.TopCenter).offset(y = floatingSearchBarHeight),
                     isRefreshing = uiState.isRefreshing,
                     state = pullToRefreshState,
                 )
@@ -480,8 +494,12 @@ fun ModulePagerMaterial(
                 isBusy = { latestRefreshing.value },
             ) { latestModuleList.value }
             ModuleList(
-                bottomInnerPadding = bottomInnerPadding,
-                modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+                bottomInnerPadding = bottomInnerPadding + 56.dp + 16.dp,
+                topPadding = floatingSearchBarHeight,
+                // Let the bars expand before pull-to-refresh handles the remaining drag.
+                modifier = Modifier
+                    .nestedScroll(scrollBehavior.nestedScrollConnection)
+                    .nestedScroll(searchBarScrollBehavior.nestedScrollConnection),
                 listState = listState,
                 displayModules = uiState.moduleList,
                 updateInfoMap = uiState.updateInfo,
@@ -511,12 +529,13 @@ fun ModulePagerMaterial(
 private fun ModuleList(
     bottomInnerPadding: Dp,
     modifier: Modifier = Modifier,
+    topPadding: Dp = 0.dp,
     listState: LazyListState = rememberLazyListState(),
     displayModules: List<Module>,
     updateInfoMap: Map<String, ModuleUpdateInfo>,
     actions: ModuleActions,
     onModuleAddShortcut: (Module, ShortcutType) -> Unit,
-    closeSearch: () -> Unit? = {},
+    closeSearch: () -> Unit = {},
 ) {
     val loadingDialog = rememberLoadingDialog()
     LazyColumn(
@@ -526,7 +545,8 @@ private fun ModuleList(
         contentPadding = PaddingValues(
             start = 16.dp,
             end = 16.dp,
-            bottom = 16.dp + bottomInnerPadding + 56.dp + 16.dp
+            top = topPadding,
+            bottom = 16.dp + bottomInnerPadding,
         ),
     ) {
         items(displayModules, key = { it.id }, contentType = { "module" }) { module ->
@@ -560,7 +580,7 @@ private fun ModuleList(
                     }
                 },
                 onExecuteAction = { actions.onExecuteModuleAction(module) },
-                closeSearch = { closeSearch() }
+                closeSearch = closeSearch
             )
         }
     }
@@ -667,8 +687,7 @@ private fun ModuleShortcutSheet(
                 }
             }
             OutlinedTextField(
-                value = shortcutState.name,
-                onValueChange = shortcutState::updateName,
+                state = shortcutState.nameField,
                 label = { Text(stringResource(id = R.string.module_shortcut_name_label)) },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -772,9 +791,7 @@ private fun ModuleItem(
                 ) {
                     Text(
                         text = module.name,
-                        fontWeight = FontWeight.SemiBold,
-                        style = MaterialTheme.typography.titleMedium,
-                        lineHeight = MaterialTheme.typography.bodySmall.lineHeight,
+                        style = MaterialTheme.typography.titleMediumEmphasized,
                         textDecoration = textDecoration,
                     )
 
@@ -903,8 +920,6 @@ private fun ModuleItem(
                                     Text(
                                         modifier = Modifier.padding(start = 7.dp),
                                         text = stringResource(R.string.action),
-                                        fontFamily = MaterialTheme.typography.labelMedium.fontFamily,
-                                        fontSize = MaterialTheme.typography.labelMedium.fontSize
                                     )
                                 }
                             }
@@ -933,8 +948,6 @@ private fun ModuleItem(
                                 if (!module.hasActionScript && !hasUpdate) {
                                     Text(
                                         modifier = Modifier.padding(start = 7.dp),
-                                        fontFamily = MaterialTheme.typography.labelMedium.fontFamily,
-                                        fontSize = MaterialTheme.typography.labelMedium.fontSize,
                                         text = stringResource(R.string.open)
                                     )
                                 }
@@ -966,8 +979,6 @@ private fun ModuleItem(
                             if (!module.hasActionScript || !module.hasWebUi) {
                                 Text(
                                     modifier = Modifier.padding(start = 7.dp),
-                                    fontFamily = MaterialTheme.typography.labelMedium.fontFamily,
-                                    fontSize = MaterialTheme.typography.labelMedium.fontSize,
                                     text = stringResource(R.string.module_update)
                                 )
                             }
@@ -1000,8 +1011,6 @@ private fun ModuleItem(
                     if (!module.hasActionScript && !module.hasWebUi || !hasUpdate) {
                         Text(
                             modifier = Modifier.padding(start = 7.dp),
-                            fontFamily = MaterialTheme.typography.labelMedium.fontFamily,
-                            fontSize = MaterialTheme.typography.labelMedium.fontSize,
                             text = stringResource(if (module.remove) R.string.undo else R.string.uninstall)
                         )
                     }

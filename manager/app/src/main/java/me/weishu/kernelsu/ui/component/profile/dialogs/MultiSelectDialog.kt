@@ -30,7 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import me.weishu.kernelsu.ui.component.material.SegmentedCheckboxItem
 import me.weishu.kernelsu.ui.component.material.SegmentedColumn
-import top.yukonga.miuix.kmp.nav.gesture.WindowNavigationEventBridge
+import me.weishu.kernelsu.ui.navigation3.WindowNavigationEventBridge
 
 @Composable
 fun <T> MultiSelectDialog(

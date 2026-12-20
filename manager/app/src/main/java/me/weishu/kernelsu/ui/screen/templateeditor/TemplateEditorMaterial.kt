@@ -12,13 +12,14 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -34,7 +35,7 @@ import me.weishu.kernelsu.ui.component.material.ExpressiveScaffold
 import me.weishu.kernelsu.ui.component.material.SegmentedColumn
 import me.weishu.kernelsu.ui.component.material.SegmentedTextField
 import me.weishu.kernelsu.ui.component.material.TopBarBackButton
-import me.weishu.kernelsu.ui.component.material.expressiveTopAppBarColors
+import me.weishu.kernelsu.ui.component.material.ExpressiveTopAppBar
 import me.weishu.kernelsu.ui.component.profile.RootProfileConfig
 
 @Composable
@@ -124,7 +125,6 @@ fun TemplateEditorScreenMaterial(
             )
 
             RootProfileConfig(
-                fixedName = true,
                 enabled = !state.readOnly,
                 profile = toNativeProfile(state.template),
                 onProfileChange = actions.onProfileChange,
@@ -157,9 +157,11 @@ private fun TemplateEditorListItem(
             { Text(errorHint, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall) }
         } else null,
         isError = isError,
-        singleLine = !multiline,
-        minLines = 1,
-        maxLines = if (multiline) 100 else 1,
+        lineLimits = if (multiline) {
+            TextFieldLineLimits.MultiLine(maxHeightInLines = 100)
+        } else {
+            TextFieldLineLimits.SingleLine
+        },
         readOnly = readOnly
     )
 }
@@ -174,7 +176,7 @@ private fun TopBar(
     onSave: () -> Unit = {},
     scrollBehavior: TopAppBarScrollBehavior? = null
 ) {
-    LargeFlexibleTopAppBar(
+    ExpressiveTopAppBar(
         title = {
             Column {
                 Text(title)
@@ -190,21 +192,20 @@ private fun TopBar(
             TopBarBackButton(onClick = onBack)
         },
         actions = {
-            if (readOnly) return@LargeFlexibleTopAppBar
+            if (readOnly) return@ExpressiveTopAppBar
+            FilledTonalIconButton(onClick = onSave) {
+                Icon(
+                    imageVector = Icons.Filled.Save,
+                    contentDescription = stringResource(id = R.string.app_profile_template_save)
+                )
+            }
             IconButton(onClick = onDelete) {
                 Icon(
                     Icons.Filled.DeleteForever,
                     contentDescription = stringResource(id = R.string.app_profile_template_delete)
                 )
             }
-            IconButton(onClick = onSave) {
-                Icon(
-                    imageVector = Icons.Filled.Save,
-                    contentDescription = stringResource(id = R.string.app_profile_template_save)
-                )
-            }
         },
-        colors = expressiveTopAppBarColors(),
         windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
         scrollBehavior = scrollBehavior
     )

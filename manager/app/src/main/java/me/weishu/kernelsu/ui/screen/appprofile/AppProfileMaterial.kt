@@ -29,13 +29,12 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -68,7 +67,7 @@ import me.weishu.kernelsu.ui.component.material.SegmentedListItem
 import me.weishu.kernelsu.ui.component.material.SegmentedSwitchItem
 import me.weishu.kernelsu.ui.component.material.SnackBarHost
 import me.weishu.kernelsu.ui.component.material.TopBarBackButton
-import me.weishu.kernelsu.ui.component.material.expressiveTopAppBarColors
+import me.weishu.kernelsu.ui.component.material.ExpressiveTopAppBar
 import me.weishu.kernelsu.ui.component.profile.AppProfileConfig
 import me.weishu.kernelsu.ui.component.profile.RootProfileConfig
 import me.weishu.kernelsu.ui.component.profile.TemplateConfig
@@ -111,7 +110,8 @@ fun AppProfileScreenMaterial(
                 .fillMaxHeight()
                 .imePadding()
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                .padding(top = 16.dp),
             packageName = if (state.isUidGroup) {
                 ""
             } else {
@@ -287,7 +287,6 @@ private fun AppProfileInner(
                         exit = shrinkVertically() + fadeOut()
                     ) {
                         RootProfileConfig(
-                            fixedName = true,
                             enabled = mode == Mode.Custom,
                             profile = profile,
                             onProfileChange = onProfileChange
@@ -350,7 +349,7 @@ private fun TopBar(
     onRestartApp: (String, Int) -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
-    LargeFlexibleTopAppBar(
+    ExpressiveTopAppBar(
         title = { Text(stringResource(R.string.profile)) },
         navigationIcon = {
             TopBarBackButton(onClick = onBack)
@@ -393,7 +392,6 @@ private fun TopBar(
                 }
             }
         },
-        colors = expressiveTopAppBarColors(),
         windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
         scrollBehavior = scrollBehavior
     )

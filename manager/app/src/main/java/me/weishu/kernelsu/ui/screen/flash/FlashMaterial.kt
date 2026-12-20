@@ -31,10 +31,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallExtendedFloatingActionButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -46,7 +48,7 @@ import me.weishu.kernelsu.ui.component.KeyEventBlocker
 import me.weishu.kernelsu.ui.component.material.ExpressiveScaffold
 import me.weishu.kernelsu.ui.component.material.SnackBarHost
 import me.weishu.kernelsu.ui.component.material.TopBarBackButton
-import me.weishu.kernelsu.ui.component.material.expressiveTopAppBarColors
+import me.weishu.kernelsu.ui.component.material.ExpressiveTopAppBar
 
 @Composable
 fun FlashScreenMaterial(
@@ -55,6 +57,7 @@ fun FlashScreenMaterial(
     snackBarHost: SnackbarHostState,
 ) {
     val scrollState = rememberScrollState()
+    val appBarScroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     if (state.showJailbreakWarning) {
         JailbreakFlashWarningDialog(
             onConfirm = actions.onConfirmJailbreakWarning,
@@ -63,13 +66,15 @@ fun FlashScreenMaterial(
     }
 
     ExpressiveScaffold(
+        modifier = Modifier.nestedScroll(appBarScroll.nestedScrollConnection),
         snackbarHost = {
             SnackBarHost(
                 hostState = snackBarHost,
                 modifier = Modifier.let { if (state.flashingStatus == FlashingStatus.SUCCESS) it else it.safeDrawingPadding() })
         },
         topBar = {
-            TopAppBar(
+            ExpressiveTopAppBar(
+                scrollBehavior = appBarScroll,
                 title = {
                     Text(
                         stringResource(
@@ -81,7 +86,6 @@ fun FlashScreenMaterial(
                         )
                     )
                 },
-                colors = expressiveTopAppBarColors(),
                 navigationIcon = {
                     TopBarBackButton(onClick = actions.onBack)
                 },
@@ -133,6 +137,7 @@ fun FlashScreenMaterial(
                 .fillMaxSize()
                 .padding(
                     start = innerPadding.calculateStartPadding(layoutDirection),
+                    top = innerPadding.calculateTopPadding(),
                     end = innerPadding.calculateEndPadding(layoutDirection),
                 )
                 .verticalScroll(scrollState)
@@ -140,7 +145,6 @@ fun FlashScreenMaterial(
             LaunchedEffect(state.text) {
                 scrollState.animateScrollTo(scrollState.maxValue)
             }
-            Spacer(Modifier.height(innerPadding.calculateTopPadding()))
             Text(
                 modifier = Modifier.padding(8.dp),
                 text = state.text,

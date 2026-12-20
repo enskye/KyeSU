@@ -3,12 +3,6 @@ package me.weishu.kernelsu.ui.screen.modulerepo
 import android.annotation.SuppressLint
 import android.content.Context
 import android.net.Uri
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -46,8 +40,8 @@ import androidx.compose.material.icons.automirrored.outlined.ChromeReaderMode
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.InstallMobile
-import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Button
@@ -59,9 +53,9 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.SnackbarHostState
@@ -83,7 +77,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -92,7 +85,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -104,7 +96,9 @@ import me.weishu.kernelsu.data.model.RepoRelease
 import me.weishu.kernelsu.ui.component.ScrollToTopOnChange
 import me.weishu.kernelsu.ui.component.dialog.ConfirmDialogHandle
 import me.weishu.kernelsu.ui.component.dialog.rememberConfirmDialog
-import me.weishu.kernelsu.ui.component.markdown.GithubMarkdown
+import me.weishu.kernelsu.ui.component.markdown.LazyDocumentColumn
+import me.weishu.kernelsu.ui.component.markdown.NativeDocumentContent
+import me.weishu.kernelsu.ui.component.markdown.rememberNativeDocument
 import me.weishu.kernelsu.ui.component.material.ExpressiveScaffold
 import me.weishu.kernelsu.ui.component.material.ExpressiveTabRow
 import me.weishu.kernelsu.ui.component.material.SearchAppBar
@@ -113,14 +107,14 @@ import me.weishu.kernelsu.ui.component.material.SegmentedItemContainer
 import me.weishu.kernelsu.ui.component.material.SegmentedListItem
 import me.weishu.kernelsu.ui.component.material.TonalCard
 import me.weishu.kernelsu.ui.component.material.TopBarBackButton
-import me.weishu.kernelsu.ui.component.material.expressiveTopAppBarColors
+import me.weishu.kernelsu.ui.component.material.ExpressiveTopAppBar
 import me.weishu.kernelsu.ui.component.statustag.StatusTag
 import me.weishu.kernelsu.ui.screen.module.ExpandableDescriptionText
 import me.weishu.kernelsu.ui.screen.scriptrun.lastRunText
 import me.weishu.kernelsu.ui.theme.LocalModuleDescriptionMaxLines
 import me.weishu.kernelsu.ui.util.isDownloadAvailable
 import me.weishu.kernelsu.ui.util.rememberContentReady
-import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
+import me.weishu.kernelsu.ui.util.PagerNavigationSpringSpec
 import java.text.NumberFormat
 
 @SuppressLint("LocalContextGetResourceValueCall")
@@ -134,8 +128,10 @@ fun ModuleRepoScreenMaterial(
     val searchListState = rememberLazyListState()
     val refreshTick = remember { mutableIntStateOf(0) }
     val pullToRefreshState = rememberPullToRefreshState()
+    val iconLoader = rememberRepoIconLoader()
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+    val searchBarScrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
     val snackbarHostState = remember { SnackbarHostState() }
 
     ExpressiveScaffold(
@@ -147,6 +143,7 @@ fun ModuleRepoScreenMaterial(
                 onSearchTextChange = actions.onSearchTextChange,
                 onClearClick = actions.onClearSearch,
                 scrollBehavior = scrollBehavior,
+                searchBarScrollBehavior = searchBarScrollBehavior,
                 navigationIcon = {
                     TopBarBackButton(onClick = actions.onBack)
                 },
@@ -203,6 +200,7 @@ fun ModuleRepoScreenMaterial(
                         state.searchStatus.searchText,
                     ) { latestSearchResults.value }
                     RepoModuleList(
+                        iconLoader = iconLoader,
                         modules = state.searchResults,
                         installedVersions = state.installedVersions,
                         listState = searchListState,
@@ -273,13 +271,15 @@ fun ModuleRepoScreenMaterial(
                 },
             ) {
                 RepoModuleList(
+                    iconLoader = iconLoader,
                     modules = state.modules,
                     installedVersions = state.installedVersions,
                     stale = state.stale,
                     listState = listState,
                     modifier = Modifier
                         .fillMaxSize()
-                        .nestedScroll(scrollBehavior.nestedScrollConnection),
+                        .nestedScroll(scrollBehavior.nestedScrollConnection)
+                        .nestedScroll(searchBarScrollBehavior.nestedScrollConnection),
                     onModuleClick = actions.onOpenRepoDetail
                 )
             }
@@ -336,6 +336,7 @@ private fun RepoBadges(
 
 @Composable
 private fun RepoModuleList(
+    iconLoader: RepoIconLoader,
     modules: List<RepoModule>,
     installedVersions: Map<String, Int>,
     listState: LazyListState,
@@ -382,12 +383,10 @@ private fun RepoModuleList(
                 ) {
                     if (module.moduleName.isNotEmpty()) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            RepoModuleIcon(module.iconUrl, Modifier.padding(end = 8.dp))
+                            RepoModuleIcon(iconLoader, module.iconUrl, Modifier.padding(end = 8.dp))
                             Text(
                                 text = module.moduleName,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                lineHeight = MaterialTheme.typography.bodySmall.lineHeight,
+                                style = MaterialTheme.typography.titleMediumEmphasized,
                             )
                         }
                     }
@@ -494,7 +493,7 @@ fun ModuleRepoDetailScreenMaterial(
 
     ExpressiveScaffold(
         topBar = {
-            LargeFlexibleTopAppBar(
+            ExpressiveTopAppBar(
                 title = { Text(text = state.detail?.module?.moduleName ?: module.moduleName) },
                 navigationIcon = {
                     TopBarBackButton(onClick = actions.onBack)
@@ -509,7 +508,6 @@ fun ModuleRepoDetailScreenMaterial(
                         }
                     }
                 },
-                colors = expressiveTopAppBarColors(),
                 scrollBehavior = scrollBehavior
             )
         },
@@ -647,10 +645,12 @@ private fun ReadmePage(
     scrollBehavior: TopAppBarScrollBehavior
 ) {
     val layoutDirection = LocalLayoutDirection.current
-    val isReady = rememberContentReady()
     val detail = state.detail
 
-    LazyColumn(
+    LazyDocumentColumn(
+        content = if (state.notInIndex) null else detail?.readmeHtml,
+        baseUrl = detail?.readmeBaseUrl,
+        state = rememberLazyListState(),
         modifier = Modifier
             .fillMaxSize()
             .nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -660,67 +660,26 @@ private fun ReadmePage(
             end = innerPadding.calculateEndPadding(layoutDirection),
             bottom = innerPadding.calculateBottomPadding(),
         ),
+        notice = if (detail?.fromCache == true) {
+            { CachedDetailNotice(Modifier.padding(horizontal = 20.dp)) }
+        } else null,
     ) {
-        if (detail?.fromCache == true) {
-            item(key = "__notice_cached", contentType = "notice") {
-                CachedDetailNotice(Modifier.padding(horizontal = 20.dp))
-            }
-        }
-        item {
-            if (!detailStatus(state, onRetry) || detail == null) return@item
-            val readmeHtml = detail.readmeHtml
-            if (readmeHtml != null) {
-                var loaded by remember(readmeHtml) { mutableStateOf(false) }
-                val alpha by animateFloatAsState(
-                    targetValue = if (loaded) 1f else 0f,
-                    animationSpec = tween(durationMillis = 300),
-                    label = "ReadmeAlpha",
-                )
-                Box {
-                    if (isReady) {
-                        Box(modifier = Modifier.graphicsLayer { this.alpha = alpha }) {
-                            GithubMarkdown(
-                                content = readmeHtml,
-                                onLoadingChange = { loaded = !it },
-                                containerColor = MaterialTheme.colorScheme.surface,
-                                restrictedBaseUrl = detail.readmeBaseUrl,
-                            )
-                        }
-                    }
-                    AnimatedVisibility(
-                        visible = !loaded,
-                        enter = EnterTransition.None,
-                        exit = fadeOut(animationSpec = tween(durationMillis = 150)),
-                    ) {
-                        Box(
-                            modifier = Modifier.fillParentMaxSize(),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            LoadingIndicator()
-                        }
-                    }
-                }
-                return@item
-            }
-            Box(
-                modifier = Modifier.fillParentMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                if (detail.readmeFailed) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = stringResource(R.string.module_repo_readme_failed),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        Button(onClick = onRetry) { Text(stringResource(R.string.network_retry)) }
-                    }
-                } else {
+        if (!detailStatus(state, onRetry) || detail == null) return@LazyDocumentColumn
+        Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
+            when {
+                detail.readmeHtml != null -> LoadingIndicator()
+                detail.readmeFailed -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = stringResource(R.string.module_repo_no_readme),
+                        text = stringResource(R.string.module_repo_readme_failed),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    Spacer(Modifier.height(12.dp))
+                    Button(onClick = onRetry) { Text(stringResource(R.string.network_retry)) }
                 }
+                else -> Text(
+                    text = stringResource(R.string.module_repo_no_readme),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
@@ -768,6 +727,7 @@ fun ReleasesPage(
             key = { "release_${it.tag}" },
             contentType = { "release" }
         ) { rel ->
+            val changelog = rememberNativeDocument(rel.changelogHtml)
             SegmentedColumn(
                 modifier = Modifier.fillMaxWidth(),
                 content = buildList<@Composable () -> Unit> {
@@ -784,48 +744,14 @@ fun ReleasesPage(
                                 },
                         )
                     }
-                    rel.changelogHtml?.let { changelog ->
+                    if (changelog != null) {
                         add {
                             SegmentedItemContainer {
-                                val descReady = rememberContentReady()
-                                var descLoaded by remember(changelog) { mutableStateOf(false) }
-                                val descAlpha by animateFloatAsState(
-                                    targetValue = if (descLoaded) 1f else 0f,
-                                    animationSpec = tween(durationMillis = 300),
-                                    label = "ReleaseDescAlpha",
+                                NativeDocumentContent(
+                                    document = changelog,
+                                    baseUrl = detail.readmeBaseUrl,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                                 )
-                                val descPlaceholderAlpha by animateFloatAsState(
-                                    targetValue = if (descLoaded) 0f else 1f,
-                                    animationSpec = tween(durationMillis = 150),
-                                    label = "ReleaseDescPlaceholderAlpha",
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 12.dp)
-                                        .animateContentSize(animationSpec = tween(durationMillis = 300)),
-                                ) {
-                                    if (descReady) {
-                                        Box(modifier = Modifier.graphicsLayer { this.alpha = descAlpha }) {
-                                            GithubMarkdown(
-                                                content = changelog,
-                                                onLoadingChange = { descLoaded = !it },
-                                                restrictedBaseUrl = detail.readmeBaseUrl,
-                                            )
-                                        }
-                                    }
-                                    if (descPlaceholderAlpha > 0f) {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(72.dp)
-                                                .graphicsLayer { this.alpha = descPlaceholderAlpha },
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            LoadingIndicator()
-                                        }
-                                    }
-                                }
                             }
                         }
                     }
@@ -970,14 +896,7 @@ private fun InfoLinkItem(
     uriHandler: UriHandler,
 ) {
     SegmentedListItem(
-        headlineContent = {
-            Text(
-                text = headline,
-                fontSize = MaterialTheme.typography.bodyMedium.fontSize,
-                lineHeight = MaterialTheme.typography.bodyMedium.lineHeight,
-                fontFamily = MaterialTheme.typography.bodyMedium.fontFamily
-            )
-        },
+        headlineContent = { Text(text = headline) },
         supportingContent = supporting?.let { { Text(text = it) } },
         trailingContent = url?.takeIf { it.isNotEmpty() }?.let { link ->
             {

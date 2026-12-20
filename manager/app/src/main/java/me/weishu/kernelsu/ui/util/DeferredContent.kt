@@ -5,7 +5,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
-import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /**
  * Returns true only after the navigation transition animation has completed
@@ -21,7 +23,9 @@ import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
  */
 @Composable
 fun rememberContentReady(): Boolean {
-    val transitionRunning = LocalNavTransitionScope.current.isRunning
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val state = lifecycle.currentStateFlow.collectAsStateWithLifecycle(lifecycle = lifecycle)
+    val transitionRunning = state.value != Lifecycle.State.RESUMED
     val ready = remember { mutableStateOf(false) }
 
     LaunchedEffect(transitionRunning) {

@@ -35,14 +35,9 @@ class SettingsViewModel(
             val checkUpdate = repo.checkUpdate
             val checkModuleUpdate = repo.checkModuleUpdate
             val themeMode = repo.themeMode
-            val miuixMonet = repo.miuixMonet
             val keyColor = repo.keyColor
-            val enablePredictiveBack = repo.enablePredictiveBack
             val enableSwipeDismiss = repo.enableSwipeDismiss
             val pagerInterceptionMode = repo.pagerInterceptionMode
-            val enableBlur = repo.enableBlur
-            val enableFloatingBottomBar = repo.enableFloatingBottomBar
-            val enableFloatingBottomBarBlur = repo.enableFloatingBottomBarBlur
             val enableNavigationBadge = repo.enableNavigationBadge
             val pageScale = repo.pageScale
             val moduleDescriptionMaxLines = repo.moduleDescriptionMaxLines
@@ -87,25 +82,18 @@ class SettingsViewModel(
                 repo.getShellSuAdbOnlyPersistValue() == 1L
             }
             val isDefaultUmountModules = repo.isDefaultUmountModules()
-            val uiMode = repo.uiMode
             val autoJailbreak = repo.autoJailbreak
             val useSoftReboot = repo.useSoftReboot
             val isLateLoadMode = Natives.isLateLoadMode
 
             _uiState.update {
                 it.copy(
-                    uiMode = uiMode,
                     checkUpdate = checkUpdate,
                     checkModuleUpdate = checkModuleUpdate,
                     themeMode = themeMode,
-                    miuixMonet = miuixMonet,
                     keyColor = keyColor,
-                    enablePredictiveBack = enablePredictiveBack,
                     enableSwipeDismiss = enableSwipeDismiss,
                     pagerInterceptionMode = pagerInterceptionMode,
-                    enableBlur = enableBlur,
-                    enableFloatingBottomBar = enableFloatingBottomBar,
-                    enableFloatingBottomBarBlur = enableFloatingBottomBarBlur,
                     enableNavigationBadge = enableNavigationBadge,
                     pageScale = pageScale,
                     moduleDescriptionMaxLines = moduleDescriptionMaxLines,
@@ -140,48 +128,13 @@ class SettingsViewModel(
         _uiState.update { it.copy(checkUpdate = enabled) }
     }
 
-    fun setUiMode(mode: String) {
-        val oldMode = repo.uiMode
-        val currentThemeMode = repo.themeMode
-
-        val newThemeMode = when (oldMode) {
-            "material" if mode == "miuix" -> {
-                val colorMode = ColorMode.fromValue(currentThemeMode)
-                val baseMode = if (colorMode == ColorMode.DARK_AMOLED) 2 else currentThemeMode
-                if (repo.miuixMonet && !colorMode.isMonet) {
-                    ColorMode.fromValue(baseMode).toMonetMode()
-                } else if (!repo.miuixMonet && colorMode.isMonet) {
-                    ColorMode.fromValue(baseMode).toNonMonetMode()
-                } else baseMode
-            }
-
-            "miuix" if mode == "material" -> {
-                val colorMode = ColorMode.fromValue(currentThemeMode)
-                if (colorMode.isMonet) {
-                    colorMode.toNonMonetMode()
-                } else currentThemeMode
-            }
-
-            else -> currentThemeMode
-        }
-
-        repo.uiMode = mode
-        repo.themeMode = newThemeMode
-        _uiState.update { it.copy(uiMode = mode, themeMode = newThemeMode) }
-    }
-
     fun setCheckModuleUpdate(enabled: Boolean) {
         repo.checkModuleUpdate = enabled
         _uiState.update { it.copy(checkModuleUpdate = enabled) }
     }
 
     fun setThemeMode(mode: Int) {
-        val currentUiMode = repo.uiMode
-        val effectiveMode = if (currentUiMode == "miuix" && _uiState.value.miuixMonet) {
-            mode + 3
-        } else {
-            mode
-        }
+        val effectiveMode = mode
         repo.themeMode = effectiveMode
         _uiState.update { it.copy(themeMode = effectiveMode) }
     }
@@ -189,19 +142,6 @@ class SettingsViewModel(
     fun setColorMode(mode: ColorMode) {
         repo.themeMode = mode.value
         _uiState.update { it.copy(themeMode = mode.value) }
-    }
-
-    fun setMiuixMonet(enabled: Boolean) {
-        val currentThemeMode = repo.themeMode
-        val colorMode = ColorMode.fromValue(currentThemeMode)
-        val newThemeMode = if (enabled) {
-            if (!colorMode.isMonet) colorMode.toMonetMode() else currentThemeMode
-        } else {
-            if (colorMode.isMonet) colorMode.toNonMonetMode() else currentThemeMode
-        }
-        repo.miuixMonet = enabled
-        repo.themeMode = newThemeMode
-        _uiState.update { it.copy(miuixMonet = enabled, themeMode = newThemeMode) }
     }
 
     fun setKeyColor(color: Int) {
@@ -219,11 +159,6 @@ class SettingsViewModel(
         _uiState.update { it.copy(colorSpec = spec) }
     }
 
-    fun setEnablePredictiveBack(enabled: Boolean) {
-        repo.enablePredictiveBack = enabled
-        _uiState.update { it.copy(enablePredictiveBack = enabled) }
-    }
-
     fun setEnableSwipeDismiss(enabled: Boolean) {
         repo.enableSwipeDismiss = enabled
         _uiState.update { it.copy(enableSwipeDismiss = enabled) }
@@ -231,22 +166,8 @@ class SettingsViewModel(
 
     fun setPagerInterceptionMode(mode: Int) {
         repo.pagerInterceptionMode = mode
-        _uiState.update { it.copy(pagerInterceptionMode = mode.coerceIn(0, 2)) }
-    }
-
-    fun setEnableBlur(enabled: Boolean) {
-        repo.enableBlur = enabled
-        _uiState.update { it.copy(enableBlur = enabled) }
-    }
-
-    fun setEnableFloatingBottomBar(enabled: Boolean) {
-        repo.enableFloatingBottomBar = enabled
-        _uiState.update { it.copy(enableFloatingBottomBar = enabled) }
-    }
-
-    fun setEnableFloatingBottomBarBlur(enabled: Boolean) {
-        repo.enableFloatingBottomBarBlur = enabled
-        _uiState.update { it.copy(enableFloatingBottomBarBlur = enabled) }
+        val savedMode = repo.pagerInterceptionMode
+        _uiState.update { it.copy(pagerInterceptionMode = savedMode) }
     }
 
     fun setEnableNavigationBadge(enabled: Boolean) {

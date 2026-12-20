@@ -1,22 +1,23 @@
 package me.weishu.kernelsu.ui.navigation3
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.toMutableStateList
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.staticCompositionLocalOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
-import top.yukonga.miuix.kmp.nav.core.NavBackStack
-import top.yukonga.miuix.kmp.nav.core.NavKey
-import top.yukonga.miuix.kmp.nav.core.rememberNavBackStack
 
 /**
- * Simple navigation helper that owns a miuix-nav back stack.
- * Supports push/replace/pop/popUntil over the shared [NavBackStack].
+ * Simple navigation helper that owns the navigation back stack.
+ * Supports push/replace/pop/popUntil over the shared back stack.
  */
 @Suppress("unused")
 class Navigator(
-    val backStack: NavBackStack,
+    val backStack: SnapshotStateList<Route>,
 ) {
 
     private val resultBus = mutableMapOf<String, MutableSharedFlow<Any>>()
@@ -26,7 +27,7 @@ class Navigator(
      * twice is a duplicate contentKey (rejected by the runtime), so skip keys already present.
      * Routes needing multiple live instances carry unique values instead.
      */
-    fun push(key: NavKey) {
+    fun push(key: Route) {
         if (key !in backStack) {
             backStack.add(key)
         }
@@ -35,7 +36,7 @@ class Navigator(
     /**
      * Replace the top key, or push if the stack is empty.
      */
-    fun replace(key: NavKey) {
+    fun replace(key: Route) {
         if (backStack.isNotEmpty()) {
             backStack[backStack.lastIndex] = key
         } else {
@@ -46,7 +47,7 @@ class Navigator(
     /**
      * Replace the backstack with a new list of keys if the stack is not empty.
      */
-    fun replaceAll(keys: List<NavKey>) {
+    fun replaceAll(keys: List<Route>) {
         if (keys.isEmpty()) {
             return
         }
@@ -69,7 +70,7 @@ class Navigator(
     /**
      * Pop until predicate matches the top key.
      */
-    fun popUntil(predicate: (NavKey) -> Boolean) {
+    fun popUntil(predicate: (Route) -> Boolean) {
         while (backStack.size > 1 && !predicate(backStack.last())) {
             backStack.removeAt(backStack.lastIndex)
         }
@@ -108,7 +109,7 @@ class Navigator(
     }
 
     /**
-     * Get current NavKey on the back stack.
+     * Get current Route on the back stack.
      */
     fun current() = backStack.lastOrNull()
 
@@ -125,10 +126,12 @@ class Navigator(
 
 @Composable
 fun rememberNavigator(startRoute: Route): Navigator {
-    // V1 FlashIt parcels did not store a subtype tag and cannot be restored safely.
-    val backStack = key("nav-backstack-v2") {
-        rememberNavBackStack<Route>(startRoute)
-    }
+    val backStack = rememberSaveable(
+        saver = Saver<SnapshotStateList<Route>, ArrayList<Route>>(
+            save = { ArrayList(it) },
+            restore = { it.toMutableStateList() },
+        ),
+    ) { mutableStateListOf(startRoute) }
     return androidx.compose.runtime.remember(backStack) { Navigator(backStack) }
 }
 

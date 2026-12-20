@@ -33,13 +33,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallExtendedFloatingActionButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.platform.LocalDensity
@@ -52,7 +54,7 @@ import me.weishu.kernelsu.ui.component.KeyEventBlocker
 import me.weishu.kernelsu.ui.component.material.ExpressiveScaffold
 import me.weishu.kernelsu.ui.component.material.SnackBarHost
 import me.weishu.kernelsu.ui.component.material.TopBarBackButton
-import me.weishu.kernelsu.ui.component.material.expressiveTopAppBarColors
+import me.weishu.kernelsu.ui.component.material.ExpressiveTopAppBar
 
 @SuppressLint("LocalContextGetResourceValueCall")
 @Composable
@@ -62,6 +64,7 @@ fun ExecuteModuleActionScreenMaterial(
     snackBarHost: SnackbarHostState,
 ) {
     val scrollState = rememberScrollState()
+    val appBarScroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     val threshold = with(LocalDensity.current) { 100.dp.toPx() }
     val fabExpanded by remember {
         var previousScroll = 0
@@ -89,15 +92,16 @@ fun ExecuteModuleActionScreenMaterial(
     BackHandler(enabled = !state.isComplete) { }
 
     ExpressiveScaffold(
+        modifier = Modifier.nestedScroll(appBarScroll.nestedScrollConnection),
         snackbarHost = {
             SnackBarHost(
                 hostState = snackBarHost,
                 modifier = Modifier.let { if (state.isComplete) it else it.safeDrawingPadding() })
         },
         topBar = {
-            TopAppBar(
+            ExpressiveTopAppBar(
+                scrollBehavior = appBarScroll,
                 title = { Text(state.title ?: stringResource(R.string.action)) },
-                colors = expressiveTopAppBarColors(),
                 navigationIcon = {
                     TopBarBackButton(onClick = actions.onBack)
                 },
@@ -139,6 +143,7 @@ fun ExecuteModuleActionScreenMaterial(
                 .fillMaxSize()
                 .padding(
                     start = innerPadding.calculateStartPadding(layoutDirection),
+                    top = innerPadding.calculateTopPadding(),
                     end = innerPadding.calculateEndPadding(layoutDirection),
                 )
                 .verticalScroll(scrollState)
@@ -146,7 +151,6 @@ fun ExecuteModuleActionScreenMaterial(
             LaunchedEffect(state.text) {
                 scrollState.animateScrollTo(scrollState.maxValue)
             }
-            Spacer(Modifier.height(innerPadding.calculateTopPadding()))
             Text(
                 modifier = Modifier.padding(8.dp),
                 text = state.text,

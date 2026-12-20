@@ -154,8 +154,6 @@
     <string name="safe_mode_module_disabled">Güvenli modda modül yükleme devre dışı bırakılmıştır</string>
     <string name="module_action_success">Modül işlemi başarıyla gerçekleştirildi.</string>
     <string name="app_profile_affects_following_apps">Aşağıdaki uygulamaları etkiler</string>
-    <string name="settings_enable_predictive_back">Tahmin edilebilir geri hareket</string>
-    <string name="settings_enable_predictive_back_summary">Tahminli geri hareket desteğini etkinleştir.</string>
     <string name="settings_module_check_update">Modül güncellemelerini kontrol et</string>
     <string name="home_pr_build_warning">Bu bir PR hata ayıklama sürümüdür. Üretim ortamında KESİNLİKLE KULLANMAYIN!</string>
     <string name="home_pr_kernel_warning">Çekirdek, PR imzası desteği ile derlenmiştir. Bu, üretim amaçlı bir çekirdek değildir!</string>
@@ -183,11 +181,10 @@
     <string name="settings_theme_mode_system">Sistemi takip et</string>
     <string name="settings_theme_mode_light">Aydınlık</string>
     <string name="settings_theme_mode_dark">Karanlık</string>
-    <string name="settings_monet">Monet\'i etkinleştir</string>
+    <string name="settings_theme_group_interface">Arayüz</string>
+    <string name="settings_theme_group_navigation">Gezinme</string>
     <string name="settings_key_color">Ana renk</string>
     <string name="settings_key_color_default">Varsayılan</string>
-    <string name="settings_ui_mode">UI Stili</string>
-    <string name="settings_ui_mode_summary">Arayüz stilini seçin.</string>
     <string name="settings_page_scale">Sayfa Ölçeği</string>
     <string name="settings_page_scale_summary">Genel görüntü ölçeğini ayarlayın.</string>
     <string name="settings_color_spec">Renk Özellikleri</string>
@@ -227,12 +224,6 @@
     <string name="select_file_tip_nogki">Yama uygulamak istediğiniz GKI aygıt görüntü dosyasını seçin</string>
     <string name="current_kmi">Bu cihazın KMI sürümü: %s</string>
     <string name="current_device_kmi">Bu cihazın KMI</string>
-    <string name="settings_enable_blur">Bulanıklık</string>
-    <string name="settings_enable_blur_summary">Üst ve alt çubuklar için bulanıklaştırma efektini etkinleştir</string>
-    <string name="settings_floating_bottom_bar">Yüzen alt çubuk</string>
-    <string name="settings_floating_bottom_bar_summary">Apple tarzı kayan alt çubuğu kullan</string>
-    <string name="settings_enable_glass">Liquid glass</string>
-    <string name="settings_enable_glass_summary">Yüzen alt çubuk için liquid glass efektini etkinleştir</string>
     <string name="show_only_primary_user_apps">Yalnızca birincil kullanıcı uygulamalarını göster</string>
     <string name="settings_auto_jailbreak">Otomatik jailbreak</string>
     <string name="settings_auto_jailbreak_summary">Önyükleme sırasında Permissive SELinux algılandığında, ayrıcalıkları yükseltmek için otomatik olarak Magica kullanılır. Bunun için bu uygulamaya otomatik başlatma izni verilmesi gerekir.</string>
