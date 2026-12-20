@@ -60,7 +60,11 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
@@ -396,11 +400,16 @@ fun SegmentedSwitchItem(
     val haptic = LocalHapticFeedback.current
     val interactionSource = remember { MutableInteractionSource() }
 
+    val change: (Boolean) -> Unit = { value ->
+        haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
+        onCheckedChange(value)
+    }
     SegmentedListItem(
-        onClick = {
-            haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
-            onCheckedChange(!checked)
+        modifier = Modifier.semantics {
+            role = Role.Switch
+            toggleableState = ToggleableState(checked)
         },
+        onClick = { change(!checked) },
         enabled = enabled,
         interactionSource = interactionSource,
         colors = colors,
@@ -410,7 +419,8 @@ fun SegmentedSwitchItem(
             ExpressiveSwitch(
                 checked = checked,
                 enabled = enabled,
-                onCheckedChange = null,
+                rowHandlesTap = true,
+                onCheckedChange = change,
                 interactionSource = interactionSource,
             )
         },
