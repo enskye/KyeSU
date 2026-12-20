@@ -15,7 +15,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import me.weishu.kernelsu.ui.util.shouldShowSplitPane
-import me.weishu.kernelsu.ui.util.springAnimateToPage
 
 class MainPagerState(
     val pagerState: PagerState,
@@ -42,7 +41,7 @@ class MainPagerState(
             val myJob = coroutineContext.job
             try {
                 if (animatePageChanges()) {
-                    pagerState.springAnimateToPage(targetIndex)
+                    pagerState.animateScrollToPage(targetIndex)
                 } else {
                     pagerState.scrollToPage(targetIndex)
                 }

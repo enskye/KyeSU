@@ -40,8 +40,10 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.PagerDefaults.flingBehavior
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.pager.PagerDefaults.pageNestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -136,10 +138,6 @@ import me.weishu.kernelsu.ui.viewmodel.MainActivityViewModel
 import me.weishu.kernelsu.ui.viewmodel.MainPagerConfig
 import me.weishu.kernelsu.ui.viewmodel.ModuleViewModel
 import me.weishu.kernelsu.ui.viewmodel.SuperUserViewModel
-import me.weishu.kernelsu.ui.util.PagerGestureNestedScrollConnection
-import me.weishu.kernelsu.ui.util.PagerInterceptionMode
-import me.weishu.kernelsu.ui.util.PagerNavigationSpringSpec
-import me.weishu.kernelsu.ui.util.pagerGestureOverride
 
 class MainActivity : ComponentActivity() {
 
@@ -336,6 +334,15 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+// Keep the stored gesture preference compatible with existing installations.
+private const val CrossAxisMode = 1
+
+// Let vertical lists scroll freely while the pager settles. Do not let a nested
+// horizontal list fling the pager when it reaches the end of its own content.
+private object CrossAxisScroll : NestedScrollConnection {
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity) = available.copy(y = 0f)
+}
+
 val LocalMainPagerState = staticCompositionLocalOf<MainPagerState> { error("LocalMainPagerState not provided") }
 
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
@@ -343,7 +350,7 @@ val LocalMainPagerState = staticCompositionLocalOf<MainPagerState> { error("Loca
 fun MainScreen(
     initialPage: Int = 0,
     moduleViewModel: ModuleViewModel,
-    pagerInterceptionMode: Int = PagerInterceptionMode.CrossAxis.ordinal,
+    pagerInterceptionMode: Int = CrossAxisMode,
     onPageChanged: (Int) -> Unit = {},
 ) {
     val navController = LocalNavigator.current
@@ -360,10 +367,6 @@ fun MainScreen(
         pagerState = pagerState,
         animatePageChanges = { !useNavigationRail },
     )
-    val pagerMode = PagerInterceptionMode.entries.getOrElse(pagerInterceptionMode) {
-        PagerInterceptionMode.Native
-    }
-    val interceptPagerGestures = pagerMode == PagerInterceptionMode.CrossAxis
     var userScrollEnabled by remember(isFullFeatured) { mutableStateOf(isFullFeatured) }
 
     val enableNavigationBadge = LocalEnableNavigationBadge.current
@@ -428,32 +431,21 @@ fun MainScreen(
         LocalMainPagerState provides mainPagerState
     ) {
         val contentReady = rememberContentReady()
-        val pagerFlingBehavior = flingBehavior(
-            state = mainPagerState.pagerState,
-            snapAnimationSpec = PagerNavigationSpringSpec,
-        )
         val pagerContent = @Composable { bottomInnerPadding: Dp ->
             Box {
                 HorizontalPager(
-                    modifier = Modifier
-                        .pagerGestureOverride(
-                            pagerState = mainPagerState.pagerState,
-                            mode = pagerMode,
-                            enabled = userScrollEnabled,
-                        ),
                     state = mainPagerState.pagerState,
                     beyondViewportPageCount = if (contentReady) 3 else 0,
                     overscrollEffect = null,
-                    userScrollEnabled = userScrollEnabled && !interceptPagerGestures,
-                    pageNestedScrollConnection = if (interceptPagerGestures) {
-                        PagerGestureNestedScrollConnection
+                    userScrollEnabled = userScrollEnabled,
+                    pageNestedScrollConnection = if (pagerInterceptionMode == CrossAxisMode) {
+                        CrossAxisScroll
                     } else {
                         pageNestedScrollConnection(
                             state = mainPagerState.pagerState,
-                            orientation = androidx.compose.foundation.gestures.Orientation.Horizontal,
+                            orientation = Orientation.Horizontal,
                         )
                     },
-                    flingBehavior = pagerFlingBehavior,
                 ) { page ->
                     val isCurrentPage = page == settledPage
                     MainPagerPage(page, railAnimating) {

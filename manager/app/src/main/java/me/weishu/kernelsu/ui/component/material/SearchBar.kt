@@ -75,7 +75,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import me.weishu.kernelsu.R
 import me.weishu.kernelsu.ui.component.SearchStatus
-import me.weishu.kernelsu.ui.navigation3.WindowNavigationEventBridge
 
 fun PaddingValues.withoutFloatingSearchBar(height: Dp): PaddingValues = object : PaddingValues by this {
     override fun calculateTopPadding() =
@@ -295,7 +294,6 @@ fun SearchAppBar(
         tonalElevation = 0.dp,
         windowInsets = { SearchBarDefaults.fullScreenWindowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal) },
         content = {
-            WindowNavigationEventBridge()
             val bottomPadding = SearchBarDefaults.fullScreenWindowInsets.asPaddingValues().calculateBottomPadding()
             Box(
                 modifier = Modifier

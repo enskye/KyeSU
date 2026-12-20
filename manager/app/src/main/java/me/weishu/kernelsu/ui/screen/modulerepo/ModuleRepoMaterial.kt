@@ -114,7 +114,6 @@ import me.weishu.kernelsu.ui.screen.scriptrun.lastRunText
 import me.weishu.kernelsu.ui.theme.LocalModuleDescriptionMaxLines
 import me.weishu.kernelsu.ui.util.isDownloadAvailable
 import me.weishu.kernelsu.ui.util.rememberContentReady
-import me.weishu.kernelsu.ui.util.PagerNavigationSpringSpec
 import java.text.NumberFormat
 
 @SuppressLint("LocalContextGetResourceValueCall")
@@ -572,10 +571,7 @@ fun ModuleRepoDetailScreenMaterial(
                 tabs = tabs,
                 onTabClick = {
                     scope.launch {
-                        pagerState.animateScrollToPage(
-                            page = it,
-                            animationSpec = PagerNavigationSpringSpec,
-                        )
+                        pagerState.animateScrollToPage(it)
                     }
                 },
                 modifier = Modifier.padding(top = innerPadding.calculateTopPadding()),
