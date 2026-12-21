@@ -57,8 +57,6 @@
  * while we can actually just let libc map these for us
  * we can reduce binary size by 4kB by actually manually mapping
  * libc functions to respective syscalls, and workaround some kinks
- *
- * TODO: maybe test on arm32
  */
 #define small_rt_use_errno
 #include "small_rt.h"
@@ -80,12 +78,7 @@
 // HACK: this should be: syscall(SYS_clone, SIGCHLD, 0, 0, 0, 0)
 #define fork()			syscall(SYS_clone, SIGCHLD)
 
-#if defined(__arm__) // https://elixir.bootlin.com/linux/v3.0.101/source/arch/arm/kernel/entry-common.S#L580
-#define SYS_mmap2 192
-#define mmap(addr, len, prot, flags, fd, off) ({ (void *)syscall(SYS_mmap2, addr, len, prot, flags, fd, (off) >> 12); })
-#else
 #define mmap(addr, len, prot, flags, fd, off) ({ (void *)syscall(SYS_mmap, addr, len, prot, flags, fd, off); })
-#endif
 
 #define noinline __attribute__((noinline))
 
@@ -110,9 +103,6 @@ static noinline long __sys_openat(const char *path, int flags, int mode)
 #define __open_impl(path, flags, mode, ...) __sys_openat(path, flags, mode)
 #define open(path, flags, ...) __open_impl(path, flags, ##__VA_ARGS__, 0)
 
-#if defined(__arm__) // map to fstatat64
-#define SYS_newfstatat SYS_fstatat64
-#endif
 static noinline long __sys_newfstatat(int dirfd, const char *path, struct stat *st, int flags)
 {
 	return syscall(SYS_newfstatat, dirfd, path, st, flags);
@@ -134,24 +124,8 @@ static noinline int __sys_kill(pid_t pid, int sig)
 
 /**
  * map clock_gettime specifically, we do NOT want a vdso call.
- * also, map to old gettime for armeabi as it will -ENOSYS on k3.x.
- * it can truncate on Y2038 but not a big deal.
  */
-#if defined(__arm__)
-static int __sys_clock_gettime_shim(int clk, struct timespec *ts)
-{
-	struct old_timespec32 { int32_t tv_sec; int32_t	tv_nsec; };
-	struct old_timespec32 ts32;
-#define SYS_clock_gettime32 263
-	int ret = syscall(SYS_clock_gettime32, clk, &ts32);
-	ts->tv_sec = ts32.tv_sec;
-	ts->tv_nsec = ts32.tv_nsec;
-	return ret;
-}
-#define clock_gettime(clk, ts)	__sys_clock_gettime_shim(clk, ts)
-#else
 #define clock_gettime(clk, ts)	syscall(SYS_clock_gettime, clk, ts)
-#endif
 
 // https://elixir.bootlin.com/linux/v4.14.1/source/fs/file.c#L876
 // https://elixir.bootlin.com/musl/v1.2.6/source/src/unistd/dup2.c#L6
@@ -166,7 +140,6 @@ static int sys_dup2(int old, int new)
 #define dup2 sys_dup2
 
 // https://elixir.bootlin.com/musl/v1.2.6/source/src/select/poll.c#L6
-// both armeabi and aarch64 has ppoll, we use ppoll.
 static int __sys_poll(struct pollfd *fds, nfds_t nfds, int timeout_ms)
 {
 	typedef long ppoll_ts_t[2];
@@ -305,8 +278,6 @@ static char *__strstr(const char *s1, const char *s2)
 #define __runner_ARCH "unknown"
 #if defined(__aarch64__)
 #define __runner_ARCH "aarch64"
-#elif defined(__arm__)
-#define __runner_ARCH "arm"
 #endif
 
 #define __runner_CLANG "Clang " __runner_stringify(__clang_major__) "." __runner_stringify(__clang_minor__) "." __runner_stringify(__clang_patchlevel__)

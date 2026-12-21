@@ -244,10 +244,7 @@ api_level_arch_detect() {
     ABI32=
     IS64BIT=true
   else
-    ARCH=arm
-    ABI=armeabi-v7a
-    ABI32=armeabi-v7a
-    IS64BIT=false
+    abort "! Unsupported device ABI: $ABI"
   fi
 }
 

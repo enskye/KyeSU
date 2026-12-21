@@ -169,13 +169,9 @@
 #include "selinux/sepolicy.c"
 #include "selinux/rules.c"
 
-#ifdef CONFIG_KSU_TAMPER_SYSCALL_TABLE
-#ifdef CONFIG_ARM64
+#if defined(CONFIG_KSU_TAMPER_SYSCALL_TABLE) && defined(CONFIG_ARM64)
 	#include "hook/syscall_table_hook_arm64.c"
-#elif defined(CONFIG_ARM)
-	#include "hook/syscall_table_hook_arm.c"
 #endif
-#endif /* CONFIG_KSU_TAMPER_SYSCALL_TABLE */
 
 #ifdef CONFIG_KSU_HACK_ARM64_BRANCH_LINK
 #undef syscall_table_sucompat_enable

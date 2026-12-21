@@ -104,7 +104,6 @@ retry:
 	if (!success)
 		goto retry; // another cpu overwrote slot, try grab another again
 
-	// 64-bit is also atomic on armv7 via ldrexd + strexd, https://godbolt.org/z/7Tqnrcceq
 	__atomic_store((uint64_t *)sulog_buf_ptr + slot, (uint64_t *)&entry, __ATOMIC_RELEASE);
 }
 

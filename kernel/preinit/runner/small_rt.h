@@ -28,27 +28,6 @@ static long __syscall_raw(long n, long a, long b, long c, long d, long e, long f
 	return x0;
 }
 
-#elif defined(__arm__)
-__attribute__((always_inline, noipa))
-static long __syscall_raw(long n, long a, long b, long c, long d, long e, long f)
-{
-	register long
-		r7 asm("r7") = n,
-		r0 asm("r0") = a,
-		r1 asm("r1") = b,
-		r2 asm("r2") = c,
-		r3 asm("r3") = d,
-		r4 asm("r4") = e,
-		r5 asm("r5") = f;
-
-	asm volatile("svc #0"
-		: "=r"(r0)
-		: "r"(r7), "r"(r0), "r"(r1), "r"(r2), "r"(r3), "r"(r4), "r"(r5)
-		: "memory");
-
-	return r0;
-}
-
 #elif defined(__x86_64__)
 __attribute__((always_inline, noipa))
 static long __syscall_raw(long n, long a, long b, long c, long d, long e, long f)
@@ -151,15 +130,6 @@ void __start(void) {
 		"mov x0, sp\n"
 		"b prep_main\n"
 	);
-}
-
-#elif defined(__arm__)
-__attribute__((naked))
-void __start(void) {
-	asm volatile(
-		"mov r0, sp\n"
-		"b prep_main\n"
-    );
 }
 
 #elif defined(__x86_64__)
