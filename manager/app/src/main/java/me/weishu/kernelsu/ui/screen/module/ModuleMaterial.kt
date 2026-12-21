@@ -46,7 +46,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -99,6 +98,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -126,9 +126,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import me.weishu.kernelsu.R
 import me.weishu.kernelsu.data.model.Module
 import me.weishu.kernelsu.data.model.ModuleUpdateInfo
@@ -140,12 +142,16 @@ import me.weishu.kernelsu.ui.component.dialog.rememberLoadingDialog
 import me.weishu.kernelsu.ui.component.material.ExpressiveScaffold
 import me.weishu.kernelsu.ui.component.material.ExpressiveSwitch
 import me.weishu.kernelsu.ui.component.material.SearchAppBar
+import me.weishu.kernelsu.ui.component.material.SearchSections
+import me.weishu.kernelsu.ui.component.material.searchItems
 import me.weishu.kernelsu.ui.component.material.withoutFloatingSearchBar
 import me.weishu.kernelsu.ui.component.material.SnackBarHost
 import me.weishu.kernelsu.ui.component.material.TonalCard
 import me.weishu.kernelsu.ui.component.statustag.StatusTag
 import me.weishu.kernelsu.ui.theme.LocalModuleDescriptionMaxLines
+import me.weishu.kernelsu.ui.util.getRootShell
 import me.weishu.kernelsu.ui.util.reboot
+import me.weishu.kernelsu.ui.viewmodel.recentlyInstalled
 
 @SuppressLint("StringFormatInvalid")
 @Composable
@@ -278,7 +284,22 @@ fun ModulePagerMaterial(
     val moduleSearchContent: @Composable BoxScope.(Dp, () -> Unit) -> Unit = { bottomPadding, closeSearch ->
         if (!uiState.magiskInstalled) {
             val query = uiState.searchStatus.searchText
-            val modules = if (query.isBlank()) uiState.moduleList else uiState.searchResults
+            val modules = uiState.searchResults
+            val installed by produceState<List<Module>>(emptyList(), uiState.moduleList) {
+                value = withContext(Dispatchers.IO) {
+                    // ksud does not expose first install time. Use module.prop as an approximation.
+                    val times = runCatching {
+                        getRootShell().newJob()
+                            .add("stat -c '%Y %n' /data/adb/modules/*/module.prop 2>/dev/null")
+                            .to(ArrayList<String>(), null)
+                            .exec().out.mapNotNull { line ->
+                                val seconds = line.substringBefore(' ').toLongOrNull() ?: return@mapNotNull null
+                                line.substringBeforeLast('/').substringAfterLast('/') to seconds * 1000L
+                            }.toMap()
+                    }.getOrDefault(emptyMap())
+                    recentlyInstalled(uiState.moduleList, installedAt = { times[it.id] }, label = { it.name })
+                }
+            }
             val latestModules = rememberUpdatedState(modules)
             ScrollToTopOnChange(searchListState, query) { latestModules.value }
             ModuleList(
@@ -287,6 +308,12 @@ fun ModulePagerMaterial(
                 modifier = Modifier.fillMaxSize(),
                 listState = searchListState,
                 displayModules = modules,
+                sections = SearchSections(
+                    R.string.recently_installed_modules,
+                    if (query.isBlank()) installed else emptyList(),
+                    query,
+                    uiState.searchStatus.resultStatus,
+                ),
                 updateInfoMap = uiState.updateInfo,
                 actions = actions,
                 onModuleAddShortcut = { module, type -> onModuleAddShortcut(module, type) },
@@ -302,7 +329,6 @@ fun ModulePagerMaterial(
                 searchBarScrollBehavior = searchBarScrollBehavior,
                 onFloatingSearchBarHeightChanged = { floatingSearchBarHeight = it },
                 placeholder = R.string.search_modules,
-                resultStatus = uiState.searchStatus.resultStatus,
                 searchText = uiState.searchStatus.searchText,
                 onSearchTextChange = actions.onSearchTextChange,
                 onClearClick = actions.onClearSearch,
@@ -395,7 +421,6 @@ fun ModulePagerMaterial(
                     }
                 },
                 scrollBehavior = scrollBehavior,
-                defaultContent = moduleSearchContent,
                 searchContent = moduleSearchContent,
             )
         },
@@ -531,6 +556,7 @@ private fun ModuleList(
     topPadding: Dp = 0.dp,
     listState: LazyListState = rememberLazyListState(),
     displayModules: List<Module>,
+    sections: SearchSections<Module>? = null,
     updateInfoMap: Map<String, ModuleUpdateInfo>,
     actions: ModuleActions,
     onModuleAddShortcut: (Module, ShortcutType) -> Unit,
@@ -548,7 +574,7 @@ private fun ModuleList(
             bottom = 16.dp + bottomInnerPadding,
         ),
     ) {
-        items(displayModules, key = { it.id }, contentType = { "module" }) { module ->
+        searchItems(displayModules, sections, key = { _, module -> module.id }, contentType = "module") { _, module, _ ->
             val scope = rememberCoroutineScope()
             val moduleUpdateInfo = updateInfoMap[module.id] ?: ModuleUpdateInfo.Empty
 

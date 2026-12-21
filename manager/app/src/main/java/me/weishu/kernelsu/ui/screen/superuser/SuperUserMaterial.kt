@@ -77,8 +77,9 @@ import me.weishu.kernelsu.ui.component.AppIconImage
 import me.weishu.kernelsu.ui.component.ScrollToTopOnChange
 import me.weishu.kernelsu.ui.component.material.ExpressiveScaffold
 import me.weishu.kernelsu.ui.component.material.SearchAppBar
+import me.weishu.kernelsu.ui.component.material.SearchSections
+import me.weishu.kernelsu.ui.component.material.searchItems
 import me.weishu.kernelsu.ui.component.material.withoutFloatingSearchBar
-import me.weishu.kernelsu.ui.component.material.SegmentedColumn
 import me.weishu.kernelsu.ui.component.material.SegmentedItem
 import me.weishu.kernelsu.ui.component.material.SegmentedListItem
 import me.weishu.kernelsu.ui.component.statustag.StatusTag
@@ -139,7 +140,6 @@ fun SuperUserPagerMaterial(
                 searchBarScrollBehavior = searchBarScrollBehavior,
                 onFloatingSearchBarHeightChanged = { floatingSearchBarHeight = it },
                 placeholder = R.string.search_apps,
-                resultStatus = uiState.searchStatus.resultStatus,
                 searchText = localSearchText,
                 onSearchTextChange = {
                     localSearchText = it
@@ -309,52 +309,6 @@ fun SuperUserPagerMaterial(
                         }
                     }
                 },
-                defaultContent = { bottomPadding, closeSearch ->
-                    val remainingApps = remember(orderedApps, uiState.recentlyInstalledResults) {
-                        val recentUids = uiState.recentlyInstalledResults.mapTo(mutableSetOf()) { it.uid }
-                        orderedApps.filterNot { it.uid in recentUids }
-                    }
-                    LaunchedEffect(localSearchText) {
-                        searchListState.scrollToItem(0)
-                    }
-                    LazyColumn(
-                        state = searchListState,
-                        modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                        contentPadding = PaddingValues(
-                            start = 16.dp,
-                            end = 16.dp,
-                            top = 8.dp,
-                            bottom = 16.dp + bottomPadding
-                        ),
-                    ) {
-                        if (uiState.recentlyInstalledResults.isNotEmpty()) {
-                            item {
-                                SegmentedColumn(
-                                    title = stringResource(R.string.recently_installed),
-                                    content = uiState.recentlyInstalledResults.map { group ->
-                                        @Composable {
-                                            SearchGroupItem(
-                                                group = group,
-                                                closeSearch = closeSearch,
-                                                onOpenProfile = actions.onOpenProfile,
-                                            )
-                                        }
-                                    }
-                                )
-                            }
-                        }
-                        itemsIndexed(remainingApps, key = { _, group -> group.uid }) { index, group ->
-                            SegmentedItem(index = index, count = remainingApps.size) {
-                                SearchGroupItem(
-                                    group = group,
-                                    closeSearch = closeSearch,
-                                    onOpenProfile = actions.onOpenProfile,
-                                )
-                            }
-                        }
-                    }
-                },
                 searchContent = { bottomPadding, closeSearch ->
                     LaunchedEffect(localSearchText) {
                         searchListState.scrollToItem(0)
@@ -370,8 +324,17 @@ fun SuperUserPagerMaterial(
                             bottom = 16.dp + bottomPadding
                         ),
                     ) {
-                        itemsIndexed(uiState.searchResults, key = { _, item -> item.uid }) { index, group ->
-                            SegmentedItem(index = index, count = uiState.searchResults.size) {
+                        searchItems(
+                            uiState.searchResults,
+                            SearchSections(
+                                R.string.recently_installed,
+                                if (localSearchText.isBlank()) uiState.recentlyInstalledResults else emptyList(),
+                                localSearchText,
+                                uiState.searchStatus.resultStatus,
+                            ),
+                            key = { _, group -> group.uid },
+                        ) { index, group, count ->
+                            SegmentedItem(index = index, count = count) {
                                 SearchGroupItem(
                                     group = group,
                                     closeSearch = closeSearch,

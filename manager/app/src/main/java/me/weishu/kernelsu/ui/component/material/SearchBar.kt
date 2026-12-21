@@ -2,6 +2,10 @@ package me.weishu.kernelsu.ui.component.material
 
 import android.os.Build
 import androidx.annotation.StringRes
+import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -64,6 +68,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -72,6 +77,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import me.weishu.kernelsu.R
 import me.weishu.kernelsu.ui.component.SearchStatus
@@ -94,9 +100,7 @@ fun SearchAppBar(
     scrollBehavior: TopAppBarScrollBehavior? = null,
     onFloatingSearchBarHeightChanged: ((Dp) -> Unit)? = null,
     @StringRes placeholder: Int = R.string.search_placeholder,
-    resultStatus: SearchStatus.ResultStatus? = null,
     belowSearchBar: @Composable () -> Unit = {},
-    defaultContent: @Composable BoxScope.(bottomPadding: Dp, closeSearch: () -> Unit) -> Unit = { _, _ -> },
     searchContent: @Composable BoxScope.(bottomPadding: Dp, closeSearch: () -> Unit) -> Unit = { _, _ -> }
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -105,7 +109,6 @@ fun SearchAppBar(
     val interactionSource = remember { MutableInteractionSource() }
 
     val hasFocusReassignBug = Build.VERSION.SDK_INT <= 27
-    val focusRequester = remember { FocusRequester() }
 
     val scope = rememberCoroutineScope()
     val searchBarState = rememberContainedSearchBarState()
@@ -183,17 +186,9 @@ fun SearchAppBar(
             }
     }
 
-    LaunchedEffect(isSearchExpanded) {
-        if (isSearchExpanded && hasFocusReassignBug) {
-            delay(100)
-            focusRequester.requestFocus()
-            keyboardController?.show()
-        }
-    }
-
     val isInputFieldEnabled = !hasFocusReassignBug || isSearchExpanded
 
-    val inputField: @Composable () -> Unit = {
+    val inputField: @Composable (Modifier) -> Unit = { fieldModifier ->
         val expandOnTapModifier = if (hasFocusReassignBug && !isSearchExpanded) {
             Modifier.pointerInput(Unit) {
                 detectTapGestures {
@@ -205,7 +200,7 @@ fun SearchAppBar(
         }
         CompositionLocalProvider(LocalDensity provides scaledDensity) {
             SearchBarDefaults.InputField(
-                modifier = expandOnTapModifier.focusRequester(focusRequester),
+                modifier = expandOnTapModifier.then(fieldModifier),
                 enabled = isInputFieldEnabled,
                 textFieldState = textFieldState,
                 searchBarState = searchBarState,
@@ -268,7 +263,7 @@ fun SearchAppBar(
                 .padding(horizontal = 16.dp)
                 .padding(top = 16.dp, bottom = 13.dp),
             state = searchBarState,
-            inputField = inputField,
+            inputField = { inputField(Modifier) },
             colors = SearchBarDefaults.colors(containerColor = searchBarColor),
             shadowElevation = if (floating) 6.dp else SearchBarDefaults.ShadowElevation,
         )
@@ -278,16 +273,28 @@ fun SearchAppBar(
     ExpandedFullScreenContainedSearchBar(
         state = searchBarState,
         inputField = {
+            val requester = remember { FocusRequester() }
+            val expandedModifier = Modifier.focusRequester(requester)
+            val keyboard = LocalSoftwareKeyboardController.current
+            val window = LocalWindowInfo.current
+            LaunchedEffect(searchBarState.targetValue) {
+                if (searchBarState.targetValue == SearchBarValue.Expanded) {
+                    snapshotFlow { window.isWindowFocused }.first { it }
+                    if (hasFocusReassignBug) delay(100)
+                    requester.requestFocus()
+                    keyboard?.show()
+                }
+            }
             if (floating) {
                 // Compose already adds 8 dp per side in the expanded view. Match the lists' 16 dp.
                 Box(
                     modifier = Modifier.padding(horizontal = lerp(0.dp, 8.dp, searchBarState.progress.coerceIn(0f, 1f))),
                     propagateMinConstraints = true,
                 ) {
-                    inputField()
+                    inputField(expandedModifier)
                 }
             } else {
-                inputField()
+                inputField(expandedModifier)
             }
         },
         colors = SearchBarDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
@@ -300,19 +307,7 @@ fun SearchAppBar(
                     .fillMaxSize()
                     .windowInsetsPadding(WindowInsets.ime.exclude(WindowInsets.navigationBars)),
             ) {
-                when {
-                    currentQuery.isBlank() -> defaultContent(bottomPadding, collapseAndClear)
-                    resultStatus == SearchStatus.ResultStatus.LOAD -> LoadingIndicator(
-                        modifier = Modifier.align(Alignment.TopCenter).padding(top = 16.dp),
-                    )
-                    resultStatus == SearchStatus.ResultStatus.EMPTY && currentQuery == searchText -> Text(
-                        text = stringResource(R.string.search_no_results),
-                        modifier = Modifier.align(Alignment.TopCenter).padding(24.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    else -> searchContent(bottomPadding, collapseAndClear)
-                }
+                searchContent(bottomPadding, collapseAndClear)
                 Box(
                     Modifier
                         .align(Alignment.BottomCenter)
@@ -325,4 +320,71 @@ fun SearchAppBar(
             }
         }
     )
+}
+
+internal data class SearchSections<T>(
+    @StringRes val title: Int?,
+    val recent: List<T>,
+    val query: String,
+    val status: SearchStatus.ResultStatus? = null,
+)
+
+private fun LazyListScope.searchHeading(@StringRes title: Int) {
+    item {
+        Text(
+            text = stringResource(title),
+            style = MaterialTheme.typography.titleSmallEmphasized,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 6.dp).semantics { heading() },
+        )
+    }
+}
+
+internal fun <T> LazyListScope.searchItems(
+    results: List<T>,
+    sections: SearchSections<T>?,
+    key: (Int, T) -> Any,
+    contentType: String? = null,
+    content: @Composable LazyItemScope.(Int, T, Int) -> Unit,
+) {
+    if (sections != null) {
+        val searching = sections.query.isNotBlank()
+        // Leave space for matches above the keyboard.
+        val recent = sections.recent.take(if (searching) 1 else 3)
+        if (sections.title != null && recent.isNotEmpty()) {
+            searchHeading(sections.title)
+            itemsIndexed(
+                recent,
+                key = { index, item -> "recent:${key(index, item)}" },
+                contentType = { _, _ -> contentType },
+            ) { index, item ->
+                content(index, item, recent.size)
+            }
+        }
+        if (!searching) {
+            if (sections.title != null && recent.isEmpty()) {
+                searchHeading(sections.title)
+                item {
+                    Text(stringResource(R.string.search_no_recent), Modifier.padding(horizontal = 16.dp),
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            return
+        }
+        searchHeading(R.string.search_results)
+        if (sections.status == SearchStatus.ResultStatus.LOAD) {
+            item { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { LoadingIndicator() } }
+            return
+        }
+        if (results.isEmpty() || sections.status == SearchStatus.ResultStatus.EMPTY) {
+            item {
+                Text(stringResource(R.string.search_no_results), Modifier.padding(16.dp),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            return
+        }
+    }
+    itemsIndexed(results, key = key, contentType = { _, _ -> contentType }) { index, item ->
+        content(index, item, results.size)
+    }
 }

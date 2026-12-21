@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -69,6 +68,8 @@ import me.weishu.kernelsu.R
 import me.weishu.kernelsu.ui.component.ScrollToTopOnChange
 import me.weishu.kernelsu.ui.component.material.ExpressiveScaffold
 import me.weishu.kernelsu.ui.component.material.SearchAppBar
+import me.weishu.kernelsu.ui.component.material.SearchSections
+import me.weishu.kernelsu.ui.component.material.searchItems
 import me.weishu.kernelsu.ui.component.material.SegmentedColumn
 import me.weishu.kernelsu.ui.component.material.SegmentedDropdownItem
 import me.weishu.kernelsu.ui.component.material.SegmentedItem
@@ -186,6 +187,7 @@ fun SulogScreenMaterial(
                     ) {
                         sulogEntriesSection(
                             entries = state.visibleEntries,
+                            sections = SearchSections(R.string.recent_entries, state.browseEntries, localSearchText),
                             errorMessage = state.errorMessage,
                             onEntryClick = { selectedEntry = it },
                         )
@@ -273,6 +275,7 @@ fun SulogScreenMaterial(
 
 private fun LazyListScope.sulogEntriesSection(
     entries: List<SulogEntry>,
+    sections: SearchSections<SulogEntry>? = null,
     errorMessage: String?,
     onEntryClick: (SulogEntry) -> Unit,
 ) {
@@ -286,10 +289,10 @@ private fun LazyListScope.sulogEntriesSection(
         }
 
         else -> {
-            itemsIndexed(entries, key = { index, entry -> "$index-${entry.key}" }) { index, entry ->
-                SegmentedItem(index = index, count = entries.size) {
+            searchItems(entries, sections, key = { index, entry -> "$index-${entry.key}" }) { index, entry, count ->
+                SegmentedItem(index = index, count = count) {
                     SegmentedListItem(
-                        modifier = if (index < entries.lastIndex) {
+                        modifier = if (index < count - 1) {
                             Modifier.padding(bottom = 2.dp)
                         } else {
                             Modifier

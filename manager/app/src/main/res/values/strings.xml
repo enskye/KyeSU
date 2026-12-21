@@ -5,6 +5,10 @@
     <string name="search_modules">Search modules</string>
     <string name="search_clear">Clear search</string>
     <string name="search_no_results">No results</string>
+    <string name="search_results">Search results</string>
+    <string name="search_no_recent">No recent items</string>
+    <string name="recent_releases">Latest releases</string>
+    <string name="recent_entries">Recent entries</string>
     <string name="navigate_back">Back</string>
     <string name="home">Home</string>
     <string name="home_not_installed">Not installed</string>
@@ -145,6 +149,7 @@
     <string name="profile_umount_modules_summary">Enabling this option will allow KernelSU to restore any modified files by the modules for this app.</string>
     <string name="profile_selinux_domain">Domain</string>
     <string name="profile_selinux_rules">Rules</string>
+    <string name="recently_installed_modules">Recently installed</string>
     <string name="recently_installed">Recently installed</string>
     <string name="module_update">Update</string>
     <string name="module_downloading">Downloading module: %s</string>

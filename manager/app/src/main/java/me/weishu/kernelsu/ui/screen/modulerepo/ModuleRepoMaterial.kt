@@ -102,6 +102,8 @@ import me.weishu.kernelsu.ui.component.markdown.rememberNativeDocument
 import me.weishu.kernelsu.ui.component.material.ExpressiveScaffold
 import me.weishu.kernelsu.ui.component.material.ExpressiveTabRow
 import me.weishu.kernelsu.ui.component.material.SearchAppBar
+import me.weishu.kernelsu.ui.component.material.SearchSections
+import me.weishu.kernelsu.ui.component.material.searchItems
 import me.weishu.kernelsu.ui.component.material.SegmentedColumn
 import me.weishu.kernelsu.ui.component.material.SegmentedItemContainer
 import me.weishu.kernelsu.ui.component.material.SegmentedListItem
@@ -192,7 +194,11 @@ fun ModuleRepoScreenMaterial(
                         }
                     }
                 },
-                searchContent = { _, closeSearch ->
+                searchContent = { bottomPadding, closeSearch ->
+                    val recent = remember(state.modules) {
+                        state.modules.filter { it.latestReleaseEpoch > 0 }
+                            .sortedByDescending { it.latestReleaseEpoch }.take(3)
+                    }
                     val latestSearchResults = rememberUpdatedState(state.searchResults)
                     ScrollToTopOnChange(
                         searchListState,
@@ -201,6 +207,10 @@ fun ModuleRepoScreenMaterial(
                     RepoModuleList(
                         iconLoader = iconLoader,
                         modules = state.searchResults,
+                        bottomPadding = bottomPadding,
+                        sections = SearchSections(
+                            R.string.recent_releases, recent, state.searchStatus.searchText, state.searchStatus.resultStatus,
+                        ),
                         installedVersions = state.installedVersions,
                         listState = searchListState,
                         modifier = Modifier.fillMaxSize(),
@@ -340,6 +350,7 @@ private fun RepoModuleList(
     installedVersions: Map<String, Int>,
     listState: LazyListState,
     modifier: Modifier = Modifier,
+    sections: SearchSections<RepoModule>? = null,
     stale: Boolean = false,
     bottomPadding: Dp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
     onModuleClick: (RepoModule) -> Unit,
@@ -364,7 +375,7 @@ private fun RepoModuleList(
                 )
             }
         }
-        items(modules, key = { it.moduleId }, contentType = { "module" }) { module ->
+        searchItems(modules, sections, key = { _, module -> module.moduleId }, contentType = "module") { _, module, _ ->
             val moduleAuthor = stringResource(id = R.string.module_author)
             val installState = repoInstallStateOf(module, installedVersions)
             val maxLinesLimit = LocalModuleDescriptionMaxLines.current

@@ -5,6 +5,12 @@
     <string name="search_modules">Ieškoti modulių</string>
     <string name="search_clear">Išvalyti paiešką</string>
     <string name="search_no_results">Rezultatų nėra</string>
+    <string name="search_results">Paieškos rezultatai</string>
+    <string name="search_no_recent">Naujų įrašų nėra</string>
+    <string name="recently_installed_modules">Neseniai įdiegti moduliai</string>
+    <string name="recently_installed">Neseniai įdiegtos programėlės</string>
+    <string name="recent_releases">Naujausi leidimai</string>
+    <string name="recent_entries">Naujausi įrašai</string>
     <string name="navigate_back">Atgal</string>
     <string name="home_fingerprint">Pirštų atspaudas</string>
     <string name="selinux_status_disabled">Išjungta</string>

@@ -40,7 +40,6 @@ import java.util.Collections
 import java.util.IdentityHashMap
 import java.util.Locale
 
-internal const val RECENTLY_INSTALLED_WINDOW_MILLIS = 60 * 60 * 1000L
 
 enum class AppSortType {
     NAME, PACKAGE_NAME, INSTALL_TIME, UPDATE_TIME;
@@ -71,22 +70,11 @@ data class AppSortConfig(
 internal fun buildRecentlyInstalledGroups(
     groups: List<GroupedApps>,
     nowMillis: Long = System.currentTimeMillis(),
-): List<GroupedApps> {
-    val cutoffMillis = nowMillis - RECENTLY_INSTALLED_WINDOW_MILLIS
-    val collator = Collator.getInstance(Locale.getDefault())
-
-    return groups.mapNotNull { group ->
-        val latestInstallTime = group.apps.maxOfOrNull { it.packageInfo.firstInstallTime } ?: return@mapNotNull null
-        if (latestInstallTime < cutoffMillis) {
-            null
-        } else {
-            group to latestInstallTime
-        }
-    }.sortedWith(
-        compareByDescending<Pair<GroupedApps, Long>> { it.second }
-            .thenBy(collator) { it.first.primary.label }
-    ).map { it.first }
-}
+): List<GroupedApps> = recentlyInstalled(
+    groups, nowMillis,
+    installedAt = { group -> group.apps.maxOfOrNull { it.packageInfo.firstInstallTime } },
+    label = { it.primary.label },
+)
 
 class SuperUserViewModel(
     private val repo: SuperUserRepository = SuperUserRepositoryImpl(),
