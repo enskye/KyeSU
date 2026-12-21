@@ -118,29 +118,12 @@
 #include <linux/hex.h>
 #endif
 
-#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0)
-#include <linux/stop_machine.h>
-#endif
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 10, 0)
 #include <linux/proc_ns.h>
-#else
-#include <linux/proc_fs.h>
-#endif
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 7, 0)
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 0, 0)
 #include <uapi/linux/mount.h>
-#else
-#include <uapi/linux/fs.h>
-#endif
-#endif
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 4, 0)
 #include <linux/input-event-codes.h>
-#elif LINUX_VERSION_CODE >= KERNEL_VERSION(3, 7, 0)
-#include <uapi/linux/input.h>
-#endif
 
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 11, 0)
 #include <crypto/sha2.h>
@@ -148,40 +131,24 @@
 #include <crypto/sha.h>
 #endif
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 18, 0)
 #include <linux/overflow.h>
-#endif
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 14, 0)
 #include <linux/compiler_types.h>
-#endif
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 12, 0)
 #include <linux/eventpoll.h>
-#endif
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 11, 0)
 #include <linux/sched/task_stack.h>
 #include <uapi/linux/sched/types.h>
-#endif
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 10, 0)
 #include <linux/sched/signal.h>
 #include <linux/sched/task.h>
 #include <linux/sched/user.h>
-#endif
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 9, 0)
 #include <linux/hashtable.h>
-#endif
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 5, 0)
 #include <linux/task_work.h>
-#endif
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 2, 0)
 #include <linux/lsm_hooks.h>
-#endif
 
 #ifdef CONFIG_KPROBES
 #include <linux/kprobes.h>
@@ -540,19 +507,6 @@ static inline void kfree_byref(void *buf) { kfree(*(void **)buf); }
  *
  * we just remove (spinlock_t/raw_spinlock_t) cast
  */
-#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0) && !defined(__clang__) && defined(__GNUC__) && (__GNUC__ < 5)
-
-#undef __SPIN_LOCK_UNLOCKED
-#define __SPIN_LOCK_UNLOCKED(lockname) __SPIN_LOCK_INITIALIZER(lockname)
-
-#undef __RAW_SPIN_LOCK_UNLOCKED
-#define __RAW_SPIN_LOCK_UNLOCKED(lockname) __RAW_SPIN_LOCK_INITIALIZER(lockname)
-
-// re-type so it can expand
-#undef raw_spin_lock_init
-#define raw_spin_lock_init(lock) do { *(lock) = (typeof(*(lock))) __RAW_SPIN_LOCK_UNLOCKED(lock); } while (0)
-
-#endif
 
 /**
  * enforce minimum compiler version

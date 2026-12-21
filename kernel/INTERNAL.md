@@ -17,7 +17,7 @@
 - redefines str/mem fn's to builtins
 
 ### hooking
-- wired up for aarch64 and armeabi, k3.0 ~ mainline (7.2 as of current)
+- Minimum kernel version: Linux 5.10 (GKI 2.0 baseline).
 - prefer syscalls and LSM always
 - syscall table hooking is implemented
 - ARM64 'branch-link', callsite inline hooking support for sucompat and 6.8+ LSM.
@@ -31,8 +31,7 @@
 
 ### LSM framework
 - pure function pointer on sub 6.8
-- 3.x LSM scans the whole kernel to hunt for selinux_ops.
-- 4.2 ~ 6.8 relies on first list member hijack.
+- 5.10 through 6.7 relies on first list member hijack.
 - 6.8+ LSM relies on branch link hooking. ARM64 only.
 - manual hooking also available.
 #### task_fix_setuid LSM

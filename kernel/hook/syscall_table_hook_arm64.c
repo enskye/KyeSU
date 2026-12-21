@@ -36,7 +36,6 @@
 #define __ARMEABI_fstat64	197
 #define __ARMEABI_read		3
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 19, 0)
 
 // on 4.19+ its is no longer just a void *sys_call_table[]
 // it becomes syscall_fn_t sys_call_table[];
@@ -209,125 +208,6 @@ asmlinkage long hook_armeabi_read(const struct pt_regs *regs)
 
 #endif // CONFIG_COMPAT
 
-#else // END OF 4.19+ SYSCALL HANDLERS
-
-static void *aarch64_reboot __read_mostly = nullptr;
-asmlinkage long hook_aarch64_reboot(int magic1, int magic2, unsigned int cmd, void __user *arg)
-{
-	ksu_handle_sys_reboot(magic1, magic2, cmd, &arg);
-	return sys_reboot(magic1, magic2, cmd, arg);
-}
-
-static void *aarch64_execve __read_mostly = nullptr;
-asmlinkage long hook_aarch64_execve(const char __user * filename, const char __user *const __user * argv, const char __user *const __user * envp)
-{
-	ksu_handle_sys_execve(&filename, (void ***)&argv, (void ***)&envp);
-	return sys_execve(filename, argv, envp);
-}
-
-#if LINUX_VERSION_CODE < KERNEL_VERSION(3, 19, 0)
-__weak long sys_execveat(int fd, const char __user * filename, const char __user *const __user * argv, const char __user *const __user * envp, int flags) { return -ENOSYS; }
-#endif
-static void *aarch64_execveat __read_mostly = nullptr;
-asmlinkage long hook_aarch64_execveat(int fd, const char __user * filename, const char __user *const __user * argv, const char __user *const __user * envp, int flags)
-{
-	ksu_handle_sys_execveat(&fd, &filename, (void ***)&argv, (void ***)&envp, &flags);
-	return sys_execveat(fd, filename, argv, envp, flags);
-}
-
-static void *aarch64_faccessat __read_mostly = nullptr;
-asmlinkage long hook_aarch64_faccessat(int dfd, const char __user * filename, int mode)
-{
-	ksu_handle_faccessat(&dfd, &filename, &mode, NULL);
-	return sys_faccessat(dfd, filename, mode);
-}
-
-static void *aarch64_newfstatat __read_mostly = nullptr;
-asmlinkage long hook_aarch64_newfstatat(int dfd, const char __user * filename, struct stat __user * statbuf, int flag)
-{
-	ksu_handle_stat(&dfd, &filename, &flag);
-	return sys_newfstatat(dfd, filename, statbuf, flag);
-}
-
-static void *aarch64_newfstat __read_mostly = nullptr;
-asmlinkage long hook_aarch64_newfstat_ret(unsigned int fd, struct stat __user * statbuf)
-{
-	// we handle it like rp
-	long ret = sys_newfstat(fd, statbuf);
-	ksu_handle_newfstat_ret(&fd, &statbuf);
-	return ret;
-}
-
-static void *aarch64_read __read_mostly = nullptr;
-asmlinkage long hook_aarch64_read(unsigned int fd, char __user *buf, size_t count)
-{
-	ksu_handle_sys_read_fd(fd);
-	return sys_read(fd, buf, count);
-}
-
-#ifdef CONFIG_COMPAT
-static void *armeabi_reboot __read_mostly = nullptr;
-asmlinkage long hook_armeabi_reboot(int magic1, int magic2, unsigned int cmd, void __user *arg)
-{
-	ksu_handle_sys_reboot(magic1, magic2, cmd, &arg);
-	return sys_reboot(magic1, magic2, cmd, arg);
-}
-
-static void *armeabi_execve __read_mostly = nullptr;
-asmlinkage long hook_armeabi_execve(const char __user * filename,
-				const compat_uptr_t __user * argv,
-				const compat_uptr_t __user * envp)
-{
-	ksu_handle_sys_execve(&filename, (void ***)&argv, (void ***)&envp);
-	return compat_sys_execve(filename, argv, envp);
-}
-
-#if LINUX_VERSION_CODE < KERNEL_VERSION(3, 19, 0)
-__weak long compat_sys_execveat(int fd, const char __user * filename, const compat_uptr_t __user * argv, const compat_uptr_t __user * envp, int flags) { return -ENOSYS; }
-#endif
-static void *armeabi_execveat __read_mostly = nullptr;
-asmlinkage long hook_armeabi_execveat(int fd, const char __user * filename, const compat_uptr_t __user * argv, const compat_uptr_t __user * envp, int flags)
-{
-	ksu_handle_sys_execveat(&fd, &filename, (void ***)&argv, (void ***)&envp, &flags);
-	return compat_sys_execveat(fd, filename, argv, envp, flags);
-}
-
-static void *armeabi_faccessat __read_mostly = nullptr;
-asmlinkage long hook_armeabi_faccessat(int dfd, const char __user * filename, int mode)
-{
-	ksu_handle_faccessat(&dfd, &filename, &mode, NULL);
-	return sys_faccessat(dfd, filename, mode);
-}
-
-static void *armeabi_fstatat64 __read_mostly = nullptr;
-asmlinkage long hook_armeabi_fstatat64(int dfd, const char __user * filename, struct stat64 __user * statbuf, int flag)
-{
-	ksu_handle_stat(&dfd, &filename, &flag);
-	return sys_fstatat64(dfd, filename, statbuf, flag);
-}
-
-static void *armeabi_fstat64 __read_mostly = nullptr;
-asmlinkage long hook_armeabi_fstat64_ret(unsigned long fd, struct stat64 __user * statbuf)
-{
-	// workaround for pre- torvalds/linux 54e45c169dbce43cf46d00eb1521b655b6e4f9e9
-	extern typeof(hook_armeabi_fstat64_ret) sys_fstat64;
-
-	// we handle it like rp
-	long ret = sys_fstat64(fd, statbuf);
-	ksu_handle_fstat64_ret(&fd, &statbuf);
-	return ret;
-}
-
-static void *armeabi_read __read_mostly = nullptr;
-asmlinkage long hook_armeabi_read(unsigned int fd, char __user *buf, size_t count)
-{
-	ksu_handle_sys_read_fd(fd);
-	return sys_read(fd, buf, count);
-}
-
-#endif // CONFIG_COMPAT
-
-#endif // SYSCALL HANDLERS
 
 static int ksu_syscall_table_restore(void *data)
 {
@@ -358,17 +238,13 @@ static void syscall_table_sucompat_enable()
 	guarded_mutex_lock(&sucompat_toggle_mutex);
 
 	replace_syscall((void *)&aarch64_execve, __AARCH64_execve, (void *)hook_aarch64_execve, native_sct);
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 19, 0) || defined(__NR_execveat)
 	replace_syscall((void *)&aarch64_execveat, __AARCH64_execveat, (void *)hook_aarch64_execveat, native_sct);
-#endif
 	replace_syscall((void *)&aarch64_faccessat, __AARCH64_faccessat, (void *)hook_aarch64_faccessat, native_sct);
 	replace_syscall((void *)&aarch64_newfstatat, __AARCH64_newfstatat, (void *)hook_aarch64_newfstatat, native_sct);
 
 #if defined(CONFIG_COMPAT)
 	replace_syscall((void *)&armeabi_execve, __ARMEABI_execve, (void *)hook_armeabi_execve, compat_sct);
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 19, 0) || defined(__NR_execveat)
 	replace_syscall((void *)&armeabi_execveat, __ARMEABI_execveat, (void *)hook_armeabi_execveat, compat_sct);
-#endif
 	replace_syscall((void *)&armeabi_faccessat, __ARMEABI_faccessat, (void *)hook_armeabi_faccessat, compat_sct);
 	replace_syscall((void *)&armeabi_fstatat64, __ARMEABI_fstatat64, (void *)hook_armeabi_fstatat64, compat_sct);
 #endif

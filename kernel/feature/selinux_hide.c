@@ -61,7 +61,7 @@ static __always_inline int ksu_hide_setprocattr_inline(const char *name, void *v
 	if (!str || !str[0])
 		return 0;
 
-#if defined(KSU_HAS_ARM64_SELINUX_HIDE) && LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0)
+#if defined(KSU_HAS_ARM64_SELINUX_HIDE)
 	// current cannot be cleared with a newline: both unknown-type payloads
 	// are invalid. Normalize before SELinux chooses its newline bypass.
 	if (size >= sizeof(SH_INVALID_CONTEXT)) {
@@ -115,7 +115,7 @@ static __always_inline int ksu_hide_setxattr_inline(const char *name, void *valu
 		return 0;
 
  // this is wrong, this just fucks up ratelimit, rethink later, also better to catch in userspace
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 5, 0) && defined(CONFIG_AUDIT)
+#if defined(CONFIG_AUDIT)
 	for (int i = 0; i < 16; i++) {
 		struct audit_buffer *ab = audit_log_start(audit_context(), GFP_ATOMIC, AUDIT_SELINUX_ERR);
 		if (!i) {

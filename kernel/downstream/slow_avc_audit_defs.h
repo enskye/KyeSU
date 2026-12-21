@@ -159,7 +159,7 @@ bail:;
 static struct kprobe *slow_avc_audit_kp;
 static int slow_avc_audit_pre_handler(struct kprobe *p, struct pt_regs *regs)
 {
-#if LINUX_VERSION_CODE < KERNEL_VERSION(6, 4, 0) && (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 19, 0) || defined(KSU_COMPAT_HAS_SELINUX_STATE))
+#if LINUX_VERSION_CODE < KERNEL_VERSION(6, 4, 0)
 	u32 *tsid = (u32 *)&PT_REGS_PARM3(regs);
 #else
 	u32 *tsid = (u32 *)&PT_REGS_PARM2(regs);

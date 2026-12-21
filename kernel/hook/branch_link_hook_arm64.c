@@ -19,8 +19,7 @@
  *  branch_link_hook_arm64.c - inline callsite hooking for ARM64
  *
  *  tested to work on:
- *	- 3.10 ~ 4.14 (partially, no do_faccessat)
- *	- 4.19 ~ 6.12 GKI
+ *	- 5.10 ~ 6.12 GKI
  *	- mainline (as of 7.1.3)
  *
  *  Changelog:
@@ -62,62 +61,12 @@
 #pragma GCC diagnostic ignored "-Wpragmas"
 #pragma GCC diagnostic ignored "-Winfinite-recursion"
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 7, 0) || defined(KSU_HAS_FACCESSAT2)
 KEEP_SYMBOL_NO_TAIL long ksu_do_faccessat(int dfd, const char __user *filename, int mode, int flags)
 {
 	ksu_handle_faccessat(&dfd, &filename, &mode, &flags);
 	return ksu_do_faccessat(dfd, filename, mode, flags);
 }
-#else
-KEEP_SYMBOL_NO_TAIL long ksu_do_faccessat(int dfd, const char __user *filename, int mode)
-{
-	ksu_handle_faccessat(&dfd, &filename, &mode, nullptr);
-	return ksu_do_faccessat(dfd, filename, mode);
-}
-#endif // 5.7+ || faccessat2
 
-#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 17, 0)
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 19, 0)
-// on 4.14 with LTO, sys_faccessat branches here. we might as well use it.
-static struct filename *ksu_getname_flags(const char __user *filename, int flags, int *empty)
-{
-	assume(!!&getname_flags);
-	struct filename *filename_post = ((typeof(ksu_getname_flags) *)(void *)getname_flags)(filename, flags, empty);
-	if (likely(IS_ERR(filename_post)))
-		return filename_post;
-
-	char *filename_ptr = (char *)filename_post->name;
-	if (likely(!is_su_allowed((const void **)&filename_ptr)))
-		return filename_post;
-
-	if (likely(!is_kernel_filename_su((const char **)&filename_ptr)))
-		return filename_post;
-
-	write_sulog('a');
-	pr_info("su_compat: sys_faccessat->getname su->sh!%s\n", (is_compat_task()) ? " [compat]" : "" );
-	constexpr char sh[16] = SH_PATH;
-	memcpy_inline(filename_ptr, sh, sizeof(sh));
-
-	return filename_post;
-}
-#endif // >= 3.14
-static int ksu_user_path_at_empty(int dfd, const char __user *name, unsigned flags, struct path *path, int *empty)
-{
-	ksu_handle_faccessat(&dfd, &name, &flags, nullptr);
-
-	assume(!!&user_path_at_empty);
-	return ((typeof(ksu_user_path_at_empty) *)(void *)user_path_at_empty)(dfd, name, flags, path, empty);
-}
-#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 2, 0)
-static int ksu_user_path_at(int dfd, const char __user *name, unsigned flags, struct path *path)
-{
-	ksu_handle_faccessat(&dfd, &name, &flags, nullptr);
-
-	assume(!!&user_path_at);
-	return ((typeof(ksu_user_path_at) *)(void *)user_path_at)(dfd, name, flags, path);
-}
-#endif
-#endif // < 4.17
 
 // vfs_statx, vfs_fstatat
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 18, 0) || defined(KSU_HAS_VFS_STATX2)
@@ -167,36 +116,11 @@ KEEP_SYMBOL_NO_TAIL int ksu_do_execveat_common(int fd, struct filename *filename
 	return ksu_do_execveat_common(fd, filename, argv, envp, flags);
 }
 
-#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 9, 0)
-KEEP_SYMBOL_NO_TAIL int ksu_do_execve_file(int fd, struct filename *restrict filename, struct user_arg_ptr argv, struct user_arg_ptr envp, int flags, struct file *restrict file)
-{
-	ksu_handle_execveat(&fd, &filename, &argv, &envp, &flags);
-	return ksu_do_execve_file(fd, filename, argv, envp, flags, file);
-}
-#endif // < 5.9
 
-#if LINUX_VERSION_CODE < KERNEL_VERSION(3, 19, 0)
-struct filename;
-__overloaded KEEP_SYMBOL_NO_TAIL int ksu_do_execve_common_struct(struct filename *filename, struct user_arg_ptr argv, struct user_arg_ptr envp)
-{
-	ksu_handle_execveat((int *)AT_FDCWD, &filename, &argv, &envp, 0);
-	return ksu_do_execve_common_struct(filename, argv, envp);
-}
-
-__overloaded KEEP_SYMBOL_NO_TAIL int ksu_do_execve_common_char(const char *filename, struct user_arg_ptr argv, struct user_arg_ptr envp)
-{
-	ksu_legacy_execve_sucompat(&filename, &argv, &envp);
-	return ksu_do_execve_common_char(filename, argv, envp);
-}
-#endif // < 3.19
 #pragma GCC diagnostic pop
 #undef KEEP_SYMBOL_NO_TAIL
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 17, 0)
 #define syscall_lookup(name) kallsyms_lookup_retry("__arm64_" name)
-#else
-#define syscall_lookup(name) kallsyms_lookup_retry(name)
-#endif
 
 #ifdef CONFIG_MODULES
 #define kernel_function_lookup(name) kallsyms_lookup_retry(#name)
@@ -235,54 +159,6 @@ static int bl_hook_faccessat(void)
 	uintptr_t symbol_addr;
 
 // we do NOT bother with trampolines on these ones
-#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 17, 0)
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 19, 0)
-	if (!__builtin_types_compatible_p(typeof(getname_flags), typeof(ksu_getname_flags)))
-		goto not_compatible1;
-
-	target_callsite = syscall_lookup("sys_faccessat");
-	symbol_addr = kallsyms_lookup_retry("getname_flags");
-	if (!symbol_addr)
-		goto bail1;
-
-	ret = patch_arm64_branches(target_callsite, symbol_addr, (uintptr_t)&ksu_getname_flags);
-	pr_info("hook_site: sys_faccessat->getname_flags ret: %d \n", ret);
-	if (!ret)
-		goto unhook_sct;
-bail1:
-not_compatible1:;
-#endif // >= 3.14
-	if (!__builtin_types_compatible_p(typeof(user_path_at_empty), typeof(ksu_user_path_at_empty)))
-		goto not_compatible2;
-
-	target_callsite = syscall_lookup("sys_faccessat");
-	symbol_addr = kallsyms_lookup_retry("user_path_at_empty");
-	if (!symbol_addr)
-		goto bail2;
-
-	ret = patch_arm64_branches(target_callsite, symbol_addr, (uintptr_t)&ksu_user_path_at_empty);
-	pr_info("hook_site: sys_faccessat->user_path_at_empty ret: %d \n", ret);
-	if (!ret)
-		goto unhook_sct;
-bail2:
-not_compatible2:;
-#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 2, 0)
-	if (!__builtin_types_compatible_p(typeof(user_path_at), typeof(ksu_user_path_at)))
-		goto not_compatible3;
-
-	target_callsite = syscall_lookup("sys_faccessat");
-	symbol_addr = kallsyms_lookup_retry("user_path_at");
-	if (!symbol_addr)
-		goto bail3;
-
-	ret = patch_arm64_branches(target_callsite, symbol_addr, (uintptr_t)&ksu_user_path_at);
-	pr_info("hook_site: sys_faccessat->user_path_at ret: %d \n", ret);
-	if (!ret)
-		goto unhook_sct;
-bail3:
-not_compatible3:;
-#endif // < 4.2
-#endif // < 4.17
 	const uintptr_t target_hook = (uintptr_t)&ksu_do_faccessat;
 	target_callsite = syscall_lookup("sys_faccessat");
 	symbol_addr = kallsyms_lookup_retry("do_faccessat");
@@ -436,121 +312,13 @@ static inline int bl_hook_do_execveat_common(void)
 	return ret;
 }
 
-#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 9, 0)
-static inline int bl_hook_do_execve_file(void)
-{
-	int ret, ret2;
-	uintptr_t symbol_addr;
-	uintptr_t target_callsite;
-	uintptr_t target_callsite2;
-	uintptr_t trampoline = 0x0;
-	const uintptr_t target_hook = (uintptr_t)&ksu_do_execve_file;
-
-	target_callsite = syscall_lookup("sys_execve");
-	target_callsite2 = syscall_lookup("sys_execveat");
-	symbol_addr = kallsyms_lookup_retry("__do_execve_file");
-	if (!symbol_addr)
-		return -ENOENT;
-
-	// patch our hook handler first
-	ret = ksu_self_patch_hook(ksu_do_execve_file, symbol_addr);
-	if (ret)
-		return ret;
-
-	ret = arm64_branch_patch_trampolined_reusable(&trampoline, target_callsite, symbol_addr, target_hook);
-	pr_info("hook_site: sys_execve->__do_execve_file ret: %d \n", ret);
-	if (!ret)
-		restore_syscall((void *)&aarch64_execve, __AARCH64_execve, (void *)hook_aarch64_execve, native_sct);
-
-	ret2 = arm64_branch_patch_trampolined_reusable(&trampoline, target_callsite2, symbol_addr, target_hook);
-	pr_info("hook_site: sys_execveat->__do_execve_file ret: %d \n", ret2);
-	if (!ret2)
-		restore_syscall((void *)&aarch64_execveat, __AARCH64_execveat, (void *)hook_aarch64_execveat, native_sct);
-
-#ifdef CONFIG_COMPAT
-	target_callsite = syscall_lookup("compat_sys_execve");
-	target_callsite2 = syscall_lookup("compat_sys_execveat");
-
-	ret = arm64_branch_patch_trampolined_reusable(&trampoline, target_callsite, symbol_addr, target_hook);
-	pr_info("hook_site: compat_sys_execve->__do_execve_file ret: %d \n", ret);
-	if (!ret)
-		restore_syscall((void *)&armeabi_execve, __ARMEABI_execve, (void *)hook_armeabi_execve, compat_sct);
-
-	ret2 = arm64_branch_patch_trampolined_reusable(&trampoline, target_callsite2, symbol_addr, target_hook);
-	pr_info("hook_site: compat_sys_execveat->__do_execve_file ret: %d \n", ret2);
-	if (!ret2)
-		restore_syscall((void *)&armeabi_execveat, __ARMEABI_execveat, (void *)hook_armeabi_execveat, compat_sct);
-#endif
-
-	return ret;
-}
-#endif
 
 
-#if LINUX_VERSION_CODE < KERNEL_VERSION(3, 19, 0)
-#define DO_EXECVE_TYPE_char	const char *filename, const char __user *const __user *__argv, const char __user *const __user *__envp
-#define DO_EXECVE_TYPE_struct	struct filename *filename, const char __user *const __user *__argv, const char __user *const __user *__envp
-#define do_execve_common_type _Generic(		\
-(do_execve),					\
-	int (*)(DO_EXECVE_TYPE_char):	0,	\
-	int (*)(DO_EXECVE_TYPE_struct): 1	\
-)
-
-static inline int bl_hook_do_execve_common(void)
-{
-	int ret;
-	uintptr_t symbol_addr;
-	uintptr_t target_callsite;
-	uintptr_t target_hook = 0x0;
-	if (!do_execve_common_type)
-		target_hook = (uintptr_t)&ksu_do_execve_common_char;
-	else
-		target_hook = (uintptr_t)&ksu_do_execve_common_struct;
-
-	// we do NOT bother with trampolines on this one
-	target_callsite = syscall_lookup("sys_execve");
-	symbol_addr = kallsyms_lookup_retry("do_execve_common"); // this symbol doesn't handle execveat
-	if (!symbol_addr)
-		return -ENOENT;
-
-	// patch our hook handler first
-	if (!do_execve_common_type)
-		ret = ksu_self_patch_hook(ksu_do_execve_common_char, symbol_addr);
-	else
-		ret = ksu_self_patch_hook(ksu_do_execve_common_struct, symbol_addr);
-	if (ret)
-		return ret;
-
-	ret = patch_arm64_branches(target_callsite, symbol_addr, target_hook);
-	pr_info("hook_site: sys_execve->do_execve_common ret: %d \n", ret);
-	if (!ret)
-		restore_syscall((void *)&aarch64_execve, __AARCH64_execve, (void *)hook_aarch64_execve, native_sct);
-
-#ifdef CONFIG_COMPAT
-	target_callsite = syscall_lookup("compat_sys_execve");
-	ret = patch_arm64_branches(target_callsite, symbol_addr, target_hook);
-	pr_info("hook_site: compat_sys_execve->do_execve_common ret: %d \n", ret);
-	if (!ret)
-		restore_syscall((void *)&armeabi_execve, __ARMEABI_execve, (void *)hook_armeabi_execve, compat_sct);
-#endif
-	return ret;
-}
-#undef DO_EXECVE_TYPE_char
-#undef DO_EXECVE_TYPE_struct
-#endif
 
 static int bl_hook_execve(void)
 {
 	int res = bl_hook_do_execveat_common();
 	if (!res) return res;
-#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 9, 0)
-	res = bl_hook_do_execve_file();
-	if (!res) return res;
-#endif
-#if LINUX_VERSION_CODE < KERNEL_VERSION(3, 19, 0)
-	res = bl_hook_do_execve_common();
-	if (!res) return res;
-#endif
 	return res;
 }
 

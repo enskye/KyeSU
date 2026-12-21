@@ -206,7 +206,6 @@ static noinline int ksyscall_execve_ksud(const char *fn_name, void ***u_argv, vo
 	char fd_path[32];
 	int len = snprintf(fd_path, sizeof(fd_path), "/proc/self/fd/%d", fd);
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 7, 0)
 	uintptr_t mmap_page = vm_mmap(NULL, 0, PAGE_SIZE, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, 0);
 	if (IS_ERR_VALUE(mmap_page)) {
 		pr_info("mmap fail!\n");
@@ -277,31 +276,6 @@ ksyscall_exec:;
 		pr_info("su_compat: ksyscall(execve, \"%s\", 0x%lx, 0x%lx);\n", fd_path, (uintptr_t)argv, (uintptr_t)envp);
 
 	return 0;
-#else
-	void __user *argv = (void __user *)(const char __user **)*(void ***)u_argv;
-	void __user *envp = (void __user *)(const char __user **)*(void ***)u_envp;
-
-	/**
-	 * on old abi, we can use kernel_execve. however, just like userspace execve,
-	 * this does NOT return to caller on success, so we install fd before exec
-	 *
-	 * we can inline kernel_execve here (do_execve + return asm handling) and 
-	 * put fd install before return but thats kinda too much.
-	 */
-	ksu_install_su_fd(); // ksu#3679
-	pr_info("su_compat: %s su->%s!\n", fn_name, fd_path);
-
-	if (IS_ENABLED(CONFIG_KSU_DEBUG))
-		pr_info("su_compat: kernel_execve(\"%s\", 0x%lx, 0x%lx);\n", fd_path, (uintptr_t)argv, (uintptr_t)envp);
-
-	int ret = kernel_execve(fd_path, argv, envp);
-	if (ret) {
-		pr_info("kernel_execve failed! ret: %d \n", ret);
-		ksu_close_fd(fd);
-		return ret;
-	}
-	return 0;
-#endif
 }
 
 static __always_inline void ksu_sucompat_user_execve(const char __user **filename_user, void *restrict argv, void *restrict envp, const char *syscall_name)
@@ -437,27 +411,18 @@ static __always_inline void ksu_sucompat_kernel_execve(int *restrict fd, void **
 	return;
 }
 
-struct filename; // take note: struct filename *filename, for do_execveat_common / do_execve_common on >= 3.14
+struct filename;
 SUCOMPAT_HOOK_TYPE ksu_handle_execveat(int *fd, struct filename **filename_ptr, void *argv, void *envp, int *flags)
 {
 	void *struct_filename = *(void **)filename_ptr;
 	if (IS_ERR(struct_filename)) // see getname_flags
 		return 0;
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 14, 0)
 	static_assert(offsetof(struct filename, name) == 0);
-#endif
 
 	// first member of struct filename is char *name.
 	// char *filename = *(char **)struct_filename;
 	ksu_sucompat_kernel_execve(fd, (void **)struct_filename, argv, envp, flags, "do_execveat_common");
-	return 0;
-}
-
-// take note: char *filename, for do_execve_common on < 3.14
-SUCOMPAT_HOOK_TYPE ksu_legacy_execve_sucompat(const char **filename_ptr, void *argv, void *envp)
-{
-	ksu_sucompat_kernel_execve((int *)AT_FDCWD, (void **)filename_ptr, argv, envp, nullptr, "do_execve_common");
 	return 0;
 }
 

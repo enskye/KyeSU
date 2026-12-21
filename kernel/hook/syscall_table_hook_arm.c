@@ -27,7 +27,6 @@
 #define __ARMEABI_fstat64	197
 #define __ARMEABI_read		3
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 19, 0)
 
 // on 4.19+ its is no longer just a void *sys_call_table[]
 // it becomes syscall_fn_t sys_call_table[];
@@ -107,103 +106,6 @@ asmlinkage long hook_armeabi_read(const struct pt_regs *regs)
 	return sys_read(regs);
 }
 
-#else // END OF 4.19+ SYSCALL HANDLERS
-
-static void *armeabi_reboot __read_mostly = nullptr;
-asmlinkage long hook_armeabi_reboot(int magic1, int magic2, unsigned int cmd, void __user *arg)
-{
-	ksu_handle_sys_reboot(magic1, magic2, cmd, &arg);
-	return sys_reboot(magic1, magic2, cmd, arg);
-}
-
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 7, 0)
-static void *armeabi_execve __read_mostly = nullptr;
-asmlinkage long hook_armeabi_execve(const char __user * filename, const char __user *const __user * argv, const char __user *const __user * envp)
-{
-	ksu_handle_sys_execve(&filename, (void ***)&argv, (void ***)&envp);
-	return sys_execve(filename, argv, envp);
-}
-
-#if LINUX_VERSION_CODE < KERNEL_VERSION(3, 19, 0)
-__weak long sys_execveat(int fd, const char __user * filename, const char __user *const __user * argv, const char __user *const __user * envp, int flags) { return -ENOSYS; }
-#endif
-static void *armeabi_execveat __read_mostly = nullptr;
-asmlinkage long hook_armeabi_execveat(int fd, const char __user * filename, const char __user *const __user * argv, const char __user *const __user * envp, int flags)
-{
-	ksu_handle_sys_execveat(&fd, &filename, (void ***)&argv, (void ***)&envp, &flags);
-	return sys_execveat(fd, filename, argv, envp, flags);
-}
-
-#else /* sys_execve_oabi */ /* NOTE: execveat is not on this unless someone makes one !! */
-
-/**
- *  on 3.0 / 3.4 ARM, sys_execve sc entry accepts 3 args (r0, r1, r2)
- *  however, sys_execve on that version, needs 4. the kernel does this small wrapper
- *  where it puts sp + 8 on r3. without it, hook won't work.
- *
- * // arch/arm/kernel/entry-common.S
- *
- * sys_execve_wrapper:
- *		add	r3, sp, #S_OFF
- *		b	sys_execve
- * ENDPROC(sys_execve_wrapper)
- *
- */
-struct pt_regs;
-static void *armeabi_execve __read_mostly = nullptr;
-__attribute__((used))
-asmlinkage long hook_sys_execve(const char __user *filenamei, const char __user *const __user *argv, const char __user *const __user *envp, struct pt_regs *regs)
-{
-	ksu_handle_sys_execve(&filenamei, (void ***)&argv, (void ***)&envp);
-	return sys_execve(filenamei, argv, envp, regs);
-}
-
-#define S_OFF "8"
-asm(
-".text				\n"
-".p2align 2			\n"
-".global hook_armeabi_execve	\n"
-"hook_armeabi_execve:		\n"
-"	add r3, sp, #" S_OFF "	\n"
-"	b   hook_sys_execve	\n"
-);
-extern void hook_armeabi_execve(void);
-#undef S_OFF
-
-#endif /* sys_execve_oabi */
-
-
-static void *armeabi_faccessat __read_mostly = nullptr;
-asmlinkage long hook_armeabi_faccessat(int dfd, const char __user * filename, int mode)
-{
-	ksu_handle_faccessat(&dfd, &filename, &mode, NULL);
-	return sys_faccessat(dfd, filename, mode);
-}
-
-static void *armeabi_fstatat64 __read_mostly = nullptr;
-asmlinkage long hook_armeabi_fstatat64(int dfd, const char __user * filename, struct stat64 __user * statbuf, int flag)
-{
-	ksu_handle_stat(&dfd, &filename, &flag);
-	return sys_fstatat64(dfd, filename, statbuf, flag);
-}
-
-static void *armeabi_fstat64 __read_mostly = nullptr;
-asmlinkage long hook_armeabi_fstat64_ret(unsigned long fd, struct stat64 __user * statbuf)
-{
-	// we handle it like rp
-	long ret = sys_fstat64(fd, statbuf);
-	ksu_handle_fstat64_ret(&fd, &statbuf);
-	return ret;
-}
-
-static void *armeabi_read __read_mostly = nullptr;
-asmlinkage long hook_armeabi_read(unsigned int fd, char __user *buf, size_t count)
-{
-	ksu_handle_sys_read_fd(fd);
-	return sys_read(fd, buf, count);
-}
-
-#endif // SYSCALL HANDLERS
 
 static int ksu_syscall_table_restore(void *data)
 {
@@ -229,9 +131,7 @@ static void syscall_table_sucompat_enable()
 	guarded_mutex_lock(&sucompat_toggle_mutex);
 
 	replace_syscall((void *)&armeabi_execve, __ARMEABI_execve, (void *)hook_armeabi_execve, native_sct);
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 7, 0)
 	replace_syscall((void *)&armeabi_execveat, __ARMEABI_execveat, (void *)hook_armeabi_execveat, native_sct);
-#endif
 	replace_syscall((void *)&armeabi_faccessat, __ARMEABI_faccessat, (void *)hook_armeabi_faccessat, native_sct);
 	replace_syscall((void *)&armeabi_fstatat64, __ARMEABI_fstatat64, (void *)hook_armeabi_fstatat64, native_sct);
 }
@@ -241,9 +141,7 @@ static void syscall_table_sucompat_disable()
 	guarded_mutex_lock(&sucompat_toggle_mutex);
 
 	restore_syscall((void *)&armeabi_execve, __ARMEABI_execve, (void *)hook_armeabi_execve, native_sct);
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 7, 0)
 	restore_syscall((void *)&armeabi_execveat, __ARMEABI_execveat, (void *)hook_armeabi_execveat, native_sct);
-#endif
 	restore_syscall((void *)&armeabi_faccessat, __ARMEABI_faccessat, (void *)hook_armeabi_faccessat, native_sct);
 	restore_syscall((void *)&armeabi_fstatat64, __ARMEABI_fstatat64, (void *)hook_armeabi_fstatat64, native_sct);
 }

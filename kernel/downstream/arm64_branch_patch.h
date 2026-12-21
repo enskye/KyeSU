@@ -23,21 +23,6 @@
 #include <asm/patching.h>
 #endif
 
-#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 2, 0)
-__weak s32 aarch64_get_branch_offset(u32 insn)
-{
-	// 26-bit signed relative jump offset
-	// FC, D, E, F, so 3
-	s32 imm26 = insn & 0x03FFFFFF;
-
-	// in case of backward jumps
-	if (imm26 & 0x02000000)
-		imm26 |= 0xFC000000;
-
-	// 4-byte word count to byte delta
-	return imm26 * 4;
-}
-#endif
 
 /**
  * arm64_branch_patch(): hunt and patch all b or bl insn found within target

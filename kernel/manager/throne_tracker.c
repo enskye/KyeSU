@@ -79,18 +79,11 @@ static bool maybe_manager_apk_dir(const char *path)
 	return strncmp(pkg, KSU_PACKAGE_NAME, sizeof(KSU_PACKAGE_NAME)) == 0;
 }
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(3,19,0)
 #define MY_ACTOR_CTX_ARG struct dir_context *ctx
-#else
-#define MY_ACTOR_CTX_ARG void *ctx_void
-#endif
 
 static FILLDIR_RETURN_TYPE my_actor(MY_ACTOR_CTX_ARG, const char *name, int namelen, loff_t off, u64 ino,
 									unsigned int d_type)
 {
-#if LINUX_VERSION_CODE < KERNEL_VERSION(3,19,0)
-	struct dir_context *ctx = (struct dir_context *)ctx_void;
-#endif
 	struct my_dir_context *my_ctx = container_of(ctx, struct my_dir_context, ctx);
 
 	// we put the apk path we collected here
@@ -139,12 +132,7 @@ static FILLDIR_RETURN_TYPE my_actor(MY_ACTOR_CTX_ARG, const char *name, int name
 	return FILLDIR_ACTOR_CONTINUE;
 }
 
-// compat: https://elixir.bootlin.com/linux/v3.9/source/include/linux/fs.h#L771
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(3,9,0)
 #define ksu_get_magic(x) ((x)->f_inode->i_sb->s_magic)
-#else
-#define ksu_get_magic(x) ((x)->f_path.dentry->d_inode->i_sb->s_magic)
-#endif
 
 static noinline void search_manager(const char *path, int depth, struct list_head *uid_data)
 {

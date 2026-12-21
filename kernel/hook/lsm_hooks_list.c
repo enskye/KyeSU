@@ -10,7 +10,7 @@
  * published by the Free Software Foundation.
  *
  */
-// k4.2 ~ 6.7, LSM Hijacking, pure function pointer edition.
+// k5.10 ~ 6.7, LSM Hijacking, pure function pointer edition.
 extern struct security_hook_heads security_hook_heads;
 
 static int (*task_fix_setuid_fn)(struct cred *new, const struct cred *old, int flags) __read_mostly = nullptr;
@@ -39,26 +39,6 @@ static __nocfi int ksu_file_permission(struct file *file, int mask)
 	return file_permission_fn(file, mask);
 }
 
-#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 14, 0)
-static int (*bprm_set_creds_fn)(struct linux_binprm *bprm) __read_mostly = nullptr;
-static __nocfi int ksu_bprm_set_creds(struct linux_binprm *bprm)
-{
-	if (likely(!is_init(current_cred())))
-		goto capability_fn;
-
-	if (!bprm->filename)
-		goto capability_fn;
-
-	if (!!strcmp(bprm->filename, "/data/adb/ksud"))
-		goto capability_fn;
-
-	pr_info("bprm_set_creds: escape init executing %s with pid: %d\n", bprm->filename, current->pid);
-	escape_to_root_forced(); // give this context all permissions
-
-capability_fn:
-	return bprm_set_creds_fn(bprm);
-}
-#endif
 
 #define SETPROCATTR_TYPE_task	struct task_struct *p, char *name, void *, size_t
 #define SETPROCATTR_TYPE_name	const char *name, void *, size_t
@@ -128,22 +108,6 @@ __overloaded static __nocfi int ksu_inode_setxattr_legacy(INODE_SETXATTR_TYPE_le
  * struct list_head { struct list_head *next, *prev; };
  * struct hlist_head { struct hlist_node *first; }; / struct hlist_node { struct hlist_node *next, **pprev; };
  *
- * variant 1: 4.3 ~ 4.10
- * struct security_hook_list {
- *	struct list_head		list;	// 2 uintptr
- *	struct list_head		*head;
- *	union security_list_options	hook;	// 1 uintptr
- * };
- *
- * variant 2: 4.11 - 4.17
- * struct security_hook_list {
- *	struct list_head		list;
- * 	struct list_head		*head;
- * 	union security_list_options	hook;
- * 	char				*lsm;
- * };
- *
- * variant 3: 4.17+, normally backported to 4.14
  * struct security_hook_list {
  * 	struct hlist_node		list;
  * 	struct hlist_head		*head;
@@ -275,16 +239,6 @@ static int ksu_restore_file_permission(void *data)
 	return 0;
 }
 
-#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 14, 0)
-static int ksu_restore_bprm_set_creds(void *data)
-{
-	set_user_nice(current, 19); // low prio
-	while (!*(volatile bool *)&ksu_boot_completed)
-		msleep(10000);
-	LSM_HACK_RESTORE(bprm_set_creds);
-	return 0;
-}
-#endif
 
 static void ksu_decide_inode_setxattr(bool sh_hooked)
 {
@@ -312,10 +266,6 @@ static __init void ksu_lsm_hook_init(void)
 	kthread_run(ksu_restore_file_permission, NULL, "kthread");
 #endif
 
-#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 14, 0)
-	LSM_HACK_INIT(bprm_set_creds, ksu_bprm_set_creds);
-	kthread_run(ksu_restore_bprm_set_creds, NULL, "kthread");
-#endif
 
 }
 

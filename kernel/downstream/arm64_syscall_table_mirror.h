@@ -55,7 +55,7 @@
 #if !defined(__aarch64__)
 static_assert(1 == 0, "ARM64 only!");
 #endif
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 9, 0) && defined(CONFIG_KALLSYMS)
+#if defined(CONFIG_KALLSYMS)
 
 #define sct_slots 512
 
@@ -186,7 +186,6 @@ static int mirror_syscall_table(const char *native_sym, const char *compat_sym, 
 
 static void try_mirror_syscall_table(void)
 {
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 19, 0)
 	int ret = mirror_syscall_table("do_el0_svc", "do_el0_svc_compat", 64 * 4);
 	if (!ret)
 		return;
@@ -197,9 +196,6 @@ static void try_mirror_syscall_table(void)
 
 	// for heavily inlined shit
 	mirror_syscall_table("el0_svc", "el0_svc_compat", 256 * 4);
-#else
-	mirror_syscall_table("el0_svc", "el0_svc_compat", 16 * 4);
-#endif
 }
 
 #else /* < 4.9 */

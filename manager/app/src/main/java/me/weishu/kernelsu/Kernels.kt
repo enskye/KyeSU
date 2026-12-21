@@ -12,20 +12,7 @@ data class KernelVersion(val major: Int, val patchLevel: Int, val subLevel: Int)
         return "$major.$patchLevel.$subLevel"
     }
 
-    fun isGKI(): Boolean {
-
-        // kernel 5.x, 6.x
-        if (major > 4) {
-            return true
-        }
-
-        // kernel 4.19.x
-        if (major == 4) {
-            return patchLevel >= 19
-        }
-
-        return false
-    }
+    fun isGKI(): Boolean = major > 5 || (major == 5 && patchLevel >= 10)
 }
 
 fun parseKernelVersion(version: String): KernelVersion {

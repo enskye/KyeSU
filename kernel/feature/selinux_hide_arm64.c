@@ -83,7 +83,6 @@ hook_classic:
 // invalid-context path as types hidden from that application.
 static bool sh_unknown_context_type(const char *context, size_t len)
 {
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0)
 	if (!context || !len)
 		return false;
 	const char *end = context + len;
@@ -104,9 +103,6 @@ static bool sh_unknown_context_type(const char *context, size_t len)
 	bool unknown = policy && !ksu_exists(&policy->policydb, name);
 	rcu_read_unlock();
 	return unknown;
-#else
-	return false;
-#endif
 }
 
 #define SH_INVALID_CONTEXT "u:r:?:s0"
@@ -123,7 +119,6 @@ static bool sh_reject_context_uncached(const char *context, size_t len, bool nor
 
 // A bounded per-CPU cache avoids repeating policy and hide-list searches for
 // common context queries. Policy replacement and list publication invalidate it.
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0)
 #define SH_CONTEXT_CACHE_BUCKETS 16
 
 struct sh_context_cache_key {
@@ -197,11 +192,9 @@ static void sh_context_cache_store(const struct sh_context_cache_key *key,
 	local_irq_restore(flags);
 	put_cpu_ptr(&sh_context_cache);
 }
-#endif
 
 static bool sh_reject_context(const char *context, size_t len, bool normalize_unknown)
 {
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0)
 	struct sh_context_cache_key key = { 0 };
 	if (!context || !normalize_unknown || len > sizeof(key.context))
 		return sh_reject_context_uncached(context, len, normalize_unknown);
@@ -239,9 +232,6 @@ static bool sh_reject_context(const char *context, size_t len, bool normalize_un
 		sh_context_cache_store(&key, bucket_index, policy, seqno, generation, reject);
 	rcu_read_unlock();
 	return reject;
-#else
-	return sh_reject_context_uncached(context, len, normalize_unknown);
-#endif
 }
 
 // Preserve the context layout while giving the parser an unknown type.
@@ -603,11 +593,7 @@ noncore_procattr:;
 		goto failure_procattr;
 success_procattr:
 	// Retain the outer current-attribute normalizer as well as the parser hook.
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0)
 	ksu_decide_setprocattr(false);
-#else
-	ksu_decide_setprocattr(true);
-#endif
 	return ret;
 failure_procattr:
 	ksu_decide_setprocattr(false);

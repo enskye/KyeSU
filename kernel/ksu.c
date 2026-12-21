@@ -1,3 +1,9 @@
+#include <linux/version.h>
+
+#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0)
+#error "KyeSU requires Linux 5.10 or newer (GKI 2.0 baseline)"
+#endif
+
 #ifdef MODULE
 #ifndef CONFIG_ARM64
 #error "LKM is only supported on ARM64!"
@@ -26,9 +32,7 @@
 #include "ss/services.h"
 #include "ss/symtab.h"
 #include "xfrm.h"
-#ifndef KSU_COMPAT_USE_SELINUX_STATE
 #include "avc.h"
-#endif
 
 // uapi
 #include "include/uapi/app_profile.h"
@@ -123,7 +127,7 @@
 #include "infra/file_wrapper.c"
 #include "infra/event_queue.c"
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 8, 0) && defined(CONFIG_KALLSYMS_ALL) && defined(CONFIG_MODULES)
+#if defined(CONFIG_KALLSYMS_ALL) && defined(CONFIG_MODULES)
 #define KSU_CAN_USE_MODULE_BLACKLIST
 #include "feature/module_blacklist.h"
 #include "feature/module_blacklist.c"
@@ -154,10 +158,8 @@
 #ifdef CONFIG_KSU_LSM_SECURITY_HOOKS
 	#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 8, 0) || defined(LSM_USES_BRANCH_LINK)
 	#include "hook/lsm_hooks_static.c"
-	#elif LINUX_VERSION_CODE >= KERNEL_VERSION(4, 2, 0)
-	#include "hook/lsm_hooks_list.c"
 	#else
-	#include "hook/lsm_hooks_ultralegacy.c"
+	#include "hook/lsm_hooks_list.c"
 	#endif
 #else
 	#include "hook/lsm_hooks_manual.c"
@@ -358,7 +360,7 @@ static void __exit kernelsu_lkm_exit(void)
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 13, 0)
 MODULE_IMPORT_NS("VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver");
 MODULE_IMPORT_NS("ANDROID_GKI_VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver");
-#elif LINUX_VERSION_CODE >= KERNEL_VERSION(5, 0, 0)
+#else
 MODULE_IMPORT_NS(VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver);
 #endif
 

@@ -107,7 +107,6 @@ static __always_inline bool ksu_getpriority_should_swap(int which, int who)
 #define __ARMEABI_getpriority 96
 
 #ifdef CONFIG_ARM64
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 19, 0)
 static syscall_fn_t aarch64_getpriority __read_mostly = nullptr;
 asmlinkage long hook_aarch64_getpriority(const struct pt_regs *regs)
 {
@@ -136,34 +135,9 @@ asmlinkage long hook_armeabi_getpriority(const struct pt_regs *regs)
 	return __arm64_sys_getpriority(regs);
 }
 #endif	// compat
-#else	/* < 4.19 */
-static void *aarch64_getpriority __read_mostly = nullptr;
-asmlinkage long hook_aarch64_getpriority(int which, int who)
-{
-	int new_who = who;
-	
-	if (!!ksu_getpriority_should_swap(which, who))
-		new_who = 99999;
-
-	return sys_getpriority(which, new_who);
-}
-#ifdef CONFIG_COMPAT
-static void *armeabi_getpriority __read_mostly = nullptr;
-asmlinkage long hook_armeabi_getpriority(int which, int who)
-{
-	int new_who = who;
-	
-	if (!!ksu_getpriority_should_swap(which, who))
-		new_who = 99999;
-
-	return sys_getpriority(which, new_who);
-}
-#endif	// compat
-#endif	/* < 4.19 */
 
 #else	/* ! CONFIG_ARM64 */
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 19, 0)
 static syscall_fn_t armeabi_getpriority __read_mostly = nullptr;
 asmlinkage long hook_armeabi_getpriority(const struct pt_regs *regs)
 {
@@ -177,18 +151,6 @@ asmlinkage long hook_armeabi_getpriority(const struct pt_regs *regs)
 
 	return sys_getpriority(regs);
 }
-#else	/* < 4.19 */
-static void *armeabi_getpriority __read_mostly = nullptr;
-asmlinkage long hook_armeabi_getpriority(int which, int who)
-{
-	int new_who = who;
-	
-	if (!!ksu_getpriority_should_swap(which, who))
-		new_who = 99999;
-
-	return sys_getpriority(which, new_who);
-}
-#endif	/* < 4.19 */
 #endif	/* ! CONFIG_ARM64 */
 
 static void ksu_getpriority_init()
