@@ -242,6 +242,13 @@ pub fn report_module_mounted() {
     report_event(ksu_uapi::EVENT_MODULE_MOUNTED);
 }
 
+#[allow(dead_code)]
+pub fn check_fastbootd() -> Result<bool> {
+    let mut cmd = ksu_uapi::ksu_check_fastbootd_cmd { requested: 0 };
+    ksuctl(ksu_uapi::KSU_IOCTL_CHECK_FASTBOOTD, &raw mut cmd)?;
+    Ok(cmd.requested != 0)
+}
+
 pub fn check_kernel_safemode() -> bool {
     let mut cmd = ksu_uapi::ksu_check_safemode_cmd { in_safe_mode: 0 };
     let _ = ksuctl(ksu_uapi::KSU_IOCTL_CHECK_SAFEMODE, &raw mut cmd);
@@ -302,6 +309,28 @@ pub fn get_sulog_fd() -> Result<RawFd> {
     let mut cmd = ksu_uapi::ksu_get_sulog_fd_cmd { flags: 0 };
     let result = ksuctl(ksu_uapi::KSU_IOCTL_GET_SULOG_FD, &raw mut cmd)?;
     Ok(result)
+}
+
+#[allow(dead_code)]
+pub fn get_uid_policy_snapshot(
+    cmd: &mut ksu_uapi::ksu_get_uid_policy_snapshot_cmd,
+    entries: &mut [ksu_uapi::ksu_uid_policy],
+) -> Result<()> {
+    cmd.entries = entries.as_mut_ptr() as u64;
+    cmd.capacity = u32::try_from(entries.len())?;
+    cmd.reserved = [0; 3];
+    ksuctl(ksu_uapi::KSU_IOCTL_GET_UID_POLICY_SNAPSHOT, cmd)?;
+    Ok(())
+}
+
+#[allow(dead_code)]
+pub fn get_uid_policy_event_fd(generation: u64) -> Result<RawFd> {
+    let mut cmd = ksu_uapi::ksu_get_uid_policy_event_fd_cmd {
+        generation,
+        flags: 0,
+        reserved: 0,
+    };
+    ksuctl(ksu_uapi::KSU_IOCTL_GET_UID_POLICY_EVENT_FD, &raw mut cmd)
 }
 
 /// Get mark status for a process (pid=0 returns total marked count)

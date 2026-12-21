@@ -14,6 +14,10 @@
 
 uint32_t get_kernel_uapi_version();
 
+int get_uid_policy_snapshot(struct ksu_get_uid_policy_snapshot_cmd *cmd);
+
+int get_uid_policy_event_fd(uint64_t generation);
+
 uint32_t get_manager_uapi_version();
 
 uint32_t get_version();

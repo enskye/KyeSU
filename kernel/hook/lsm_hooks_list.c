@@ -169,7 +169,7 @@ static void ksu_bruteforce_lsm_slot(uintptr_t *old_ptr, uintptr_t new_ptr, const
 	uintptr_t *heads_arr = (uintptr_t *)&security_hook_heads;
 	constexpr size_t compiled_size = sizeof(security_hook_heads);
 
-	unsigned int total_slots = ksu_get_ksym_size((uintptr_t *)&security_hook_heads, compiled_size) / sizeof(uintptr_t);
+	unsigned int total_slots = ksu_get_ksym_size((uintptr_t)&security_hook_heads, compiled_size) / sizeof(uintptr_t);
 	pr_info("LSM: slots: const: %u / live: %u addr: 0x%lx\n", compiled_size/sizeof(uintptr_t),  total_slots, heads_arr);
 
 	uintptr_t first_node = 0;

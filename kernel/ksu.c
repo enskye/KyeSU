@@ -51,6 +51,7 @@
 #include "include/util.h"
 
 #include "policy/app_profile.h"
+#include "policy/uid_policy.h"
 #include "policy/allowlist.h"
 #include "policy/feature.h"
 #include "manager/apk_sign.h"
@@ -111,6 +112,7 @@
 #endif
 
 // unity build
+#include "policy/uid_policy.c"
 #include "policy/allowlist.c"
 #include "policy/app_profile.c"
 #include "policy/feature.c"

@@ -10,6 +10,8 @@
 #define FIRST_ISOLATED_UID 99000
 #define LAST_ISOLATED_UID 99999
 
+int ksu_get_uid_policy_snapshot(struct ksu_get_uid_policy_snapshot_cmd *cmd, struct ksu_uid_policy *entries);
+
 void ksu_allowlist_init(void);
 
 void ksu_allowlist_exit(void);

@@ -92,6 +92,15 @@ uint32_t get_kernel_uapi_version() {
     return info.uapi_version;
 }
 
+int get_uid_policy_snapshot(struct ksu_get_uid_policy_snapshot_cmd *cmd) {
+    return ksuctl(KSU_IOCTL_GET_UID_POLICY_SNAPSHOT, cmd);
+}
+
+int get_uid_policy_event_fd(uint64_t generation) {
+    struct ksu_get_uid_policy_event_fd_cmd cmd = {.generation = generation};
+    return ksuctl(KSU_IOCTL_GET_UID_POLICY_EVENT_FD, &cmd);
+}
+
 uint32_t get_manager_uapi_version() {
     return KERNEL_SU_UAPI_VERSION;
 }
