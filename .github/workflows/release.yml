@@ -63,9 +63,9 @@ jobs:
       - name: release
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: nightly
-          name: Nightly build
-          prerelease: true
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'nightly' }}
+          name: ${{ startsWith(github.ref, 'refs/tags/v') && format('KyeSU {0}', github.ref_name) || 'Nightly build' }}
+          prerelease: ${{ !startsWith(github.ref, 'refs/tags/v') }}
           target_commitish: ${{ github.sha }}
           files: |
             manager/*.apk
