@@ -6,7 +6,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -23,7 +22,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import me.weishu.kernelsu.R
-import me.weishu.kernelsu.getKernelVersion
 import me.weishu.kernelsu.ui.component.choosekmidialog.ChooseKmiDialog
 import me.weishu.kernelsu.ui.component.dialog.DownloadDialog
 import me.weishu.kernelsu.ui.component.dialog.rememberLoadingDialog
@@ -31,13 +29,8 @@ import me.weishu.kernelsu.ui.navigation3.LocalNavigator
 import me.weishu.kernelsu.ui.navigation3.Route
 import me.weishu.kernelsu.ui.screen.flash.FlashIt
 import me.weishu.kernelsu.ui.util.LkmSelection
-import me.weishu.kernelsu.ui.util.getAvailablePartitions
-import me.weishu.kernelsu.ui.util.getCurrentKmi
-import me.weishu.kernelsu.ui.util.getDefaultPartition
-import me.weishu.kernelsu.ui.util.getSlotSuffix
-import me.weishu.kernelsu.ui.util.isAbDevice
 import me.weishu.kernelsu.ui.util.probeRemoteBootPartitions
-import me.weishu.kernelsu.ui.util.rootAvailable
+import me.weishu.kernelsu.ui.viewmodel.installViewModel
 
 @Composable
 fun InstallScreen() {
@@ -54,20 +47,21 @@ fun InstallScreen() {
     var remotePartitions by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var remotePartitionSelectionIndex by rememberSaveable { mutableIntStateOf(0) }
     var lkmSelection by rememberSaveable { mutableStateOf<LkmSelection>(LkmSelection.KmiNone) }
-    var partitionSelectionIndex by rememberSaveable { mutableIntStateOf(0) }
-    var hasCustomSelected by rememberSaveable { mutableStateOf(false) }
+    val install = installViewModel()
+    // A restored navigation stack can enter Install without composing Home first.
+    val snapshot by produceState(install.ready, install) {
+        if (value == null) value = install.prepare()
+    }
+    val info = snapshot ?: return
+    val (currentKmi, partitions, defaultPartition, rootAvailable, isAbDevice, isGkiDevice) = info
+    var selectedPartition by rememberSaveable { mutableStateOf<String?>(null) }
+    val partitionSelectionIndex = partitions.indexOf(selectedPartition ?: defaultPartition)
+        .takeIf { it >= 0 } ?: partitions.indexOf(defaultPartition).coerceAtLeast(0)
     val showChooseKmiDialog = rememberSaveable { mutableStateOf(false) }
     var advancedOptionsShown by rememberSaveable { mutableStateOf(false) }
     var allowShell by rememberSaveable { mutableStateOf(false) }
     var enableAdb by rememberSaveable { mutableStateOf(false) }
     var forceBackup by rememberSaveable { mutableStateOf(false) }
-
-    val currentKmi by produceState(initialValue = "") { value = getCurrentKmi() }
-    val partitions by produceState(initialValue = emptyList()) { value = getAvailablePartitions() }
-    val defaultPartition by produceState(initialValue = "") { value = getDefaultPartition() }
-    val rootAvailable by produceState(initialValue = false) { value = rootAvailable() }
-    val isAbDevice by produceState(initialValue = false) { value = isAbDevice() }
-    val isGkiDevice by produceState(initialValue = false) { value = getKernelVersion().isGKI() }
 
     val selectFileTip = stringResource(id = R.string.select_file_tip, defaultPartition)
     val selectFileTipNoGki = stringResource(id = R.string.select_file_tip_nogki)
@@ -84,19 +78,7 @@ fun InstallScreen() {
     }
 
     val isOta = installMethod is InstallMethod.DirectInstallToInactiveSlot
-    val slotSuffix by produceState(initialValue = "", isOta) { value = getSlotSuffix(isOta) }
-    val defaultIndex = remember(partitions, defaultPartition) {
-        partitions.indexOf(defaultPartition).coerceAtLeast(0)
-    }
-
-    LaunchedEffect(partitions, defaultIndex, hasCustomSelected) {
-        if (partitions.isEmpty()) return@LaunchedEffect
-        if (!hasCustomSelected) {
-            partitionSelectionIndex = defaultIndex.coerceIn(0, partitions.lastIndex)
-        } else if (partitionSelectionIndex > partitions.lastIndex) {
-            partitionSelectionIndex = partitions.lastIndex
-        }
-    }
+    val slotSuffix = if (isOta) info.inactiveSlot else info.activeSlot
 
     val displayPartitions = remember(partitions, defaultPartition) {
         partitions.map { name -> if (defaultPartition == name) "$name (default)" else name }
@@ -239,13 +221,12 @@ fun InstallScreen() {
         },
         onClearLkm = { lkmSelection = LkmSelection.KmiNone },
         onSelectPartition = { index ->
-            hasCustomSelected = true
             val method = installMethod
             if (method is InstallMethod.DownloadFile) {
                 remotePartitionSelectionIndex = index
                 installMethod = method.copy(partition = remotePartitions.getOrNull(index))
             } else {
-                partitionSelectionIndex = index
+                selectedPartition = partitions.getOrNull(index)
             }
         },
         onNext = {

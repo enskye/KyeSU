@@ -21,6 +21,7 @@ import me.weishu.kernelsu.ui.component.dialog.rememberLoadingDialog
 import me.weishu.kernelsu.ui.navigation3.Navigator
 import me.weishu.kernelsu.ui.navigation3.Route
 import me.weishu.kernelsu.ui.viewmodel.HomeViewModel
+import me.weishu.kernelsu.ui.viewmodel.installViewModel
 import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
@@ -30,6 +31,7 @@ fun HomePager(
     isCurrentPage: Boolean = true,
 ) {
     val viewModel = viewModel<HomeViewModel>()
+    val install = installViewModel()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
@@ -38,12 +40,25 @@ fun HomePager(
     if (isCurrentPage) {
         LifecycleResumeEffect(viewModel) {
             viewModel.refresh()
+            install.preload()
             onPauseOrDispose { }
         }
     }
 
     val actions = HomeActions(
-        onInstallClick = { navigator.push(Route.Install) },
+        onInstallClick = {
+            val origin = navigator.backStack.lastOrNull()
+            scope.launch {
+                try {
+                    install.prepare()
+                    if (navigator.backStack.lastOrNull() == origin) navigator.push(Route.Install)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Toast.makeText(context, e.localizedMessage ?: e.toString(), Toast.LENGTH_LONG).show()
+                }
+            }
+        },
         onOpenUrl = uriHandler::openUri,
         onJailbreakClick = {
             loadingDialog.showLoading()
