@@ -3,6 +3,7 @@ package me.weishu.kernelsu.ui.screen.home
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
@@ -38,9 +39,11 @@ fun HomePager(
     val loadingDialog = rememberLoadingDialog()
     val scope = rememberCoroutineScope()
     if (isCurrentPage) {
+        LaunchedEffect(install, uiState.isRootAvailable) {
+            install.preload(uiState.isRootAvailable)
+        }
         LifecycleResumeEffect(viewModel) {
             viewModel.refresh()
-            install.preload()
             onPauseOrDispose { }
         }
     }

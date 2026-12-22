@@ -18,6 +18,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 import me.weishu.kernelsu.Natives
 import me.weishu.kernelsu.R
+import me.weishu.kernelsu.ksuApp
 import me.weishu.kernelsu.ui.navigation3.LocalNavigator
 import me.weishu.kernelsu.ui.navigation3.Route
 import me.weishu.kernelsu.ui.util.forceStopApp
@@ -34,7 +35,7 @@ fun AppProfileScreen(uid: Int) {
     val context = LocalContext.current
     val snackbarHost = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val viewModel: SuperUserViewModel = viewModel()
+    val viewModel: SuperUserViewModel = viewModel(viewModelStoreOwner = ksuApp)
     val appGroupState = remember(uid) {
         derivedStateOf {
             viewModel.uiState.value.groupedApps.find { it.uid == uid } ?: SuperUserViewModel.getGroupedApp(uid)
@@ -125,7 +126,7 @@ fun AppProfileScreen(uid: Int) {
                     showMessage(failToUpdateAppProfile)
                 } else {
                     profile = profileToSave
-                    viewModel.loadAppList()
+                    viewModel.refreshProfile(uid)
                 }
             }
         },

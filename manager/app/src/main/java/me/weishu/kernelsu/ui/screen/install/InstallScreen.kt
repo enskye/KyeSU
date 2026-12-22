@@ -95,6 +95,7 @@ fun InstallScreen() {
 
     fun onInstall() {
         val method = installMethod ?: return
+        install.invalidate()
         navigator.push(
             Route.Flash(
                 when (method) {

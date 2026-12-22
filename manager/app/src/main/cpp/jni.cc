@@ -8,6 +8,8 @@
 
 #include <android/log.h>
 #include <cstring>
+#include <cerrno>
+#include <vector>
 
 #include "ksu.h"
 #include "logging.h"
@@ -334,6 +336,41 @@ extern "C"
 JNIEXPORT jint JNICALL
 Java_me_weishu_kernelsu_Natives_getPackageEventFd(JNIEnv *env, jobject thiz) {
     return get_pkg_event_fd();
+}
+
+extern "C"
+JNIEXPORT jint JNICALL
+Java_me_weishu_kernelsu_Natives_getUidPolicyEventFd(JNIEnv *, jobject, jlong generation) {
+    return get_uid_policy_event_fd(generation);
+}
+
+extern "C"
+JNIEXPORT jlongArray JNICALL
+Java_me_weishu_kernelsu_Natives_getUidPolicySnapshot(JNIEnv *env, jobject) {
+    ksu_get_uid_policy_snapshot_cmd cmd = {};
+    std::vector<ksu_uid_policy> entries(128);
+    for (;;) {
+        cmd.capacity = entries.size();
+        cmd.entries = reinterpret_cast<uintptr_t>(entries.data());
+        if (get_uid_policy_snapshot(&cmd) == 0) break;
+        if (errno != ENOSPC || cmd.count <= cmd.capacity || cmd.count > UINT16_MAX) return nullptr;
+        entries.resize(cmd.count);
+    }
+    if (cmd.count > entries.size()) return nullptr;
+
+    // Header followed by one packed long per recorded UID (see UidPolicySnapshot).
+    std::vector<jlong> data(3 + cmd.count);
+    data[0] = cmd.generation;
+    data[1] = cmd.manager_appid;
+    data[2] = cmd.default_umount_modules;
+    for (size_t i = 0; i < cmd.count; ++i) {
+        const auto &entry = entries[i];
+        data[i + 3] = (static_cast<jlong>(entry.uid) << 2) |
+                      (entry.allow_su << 1) | entry.umount_modules;
+    }
+    auto result = env->NewLongArray(data.size());
+    if (result) env->SetLongArrayRegion(result, 0, data.size(), data.data());
+    return result;
 }
 
 extern "C"

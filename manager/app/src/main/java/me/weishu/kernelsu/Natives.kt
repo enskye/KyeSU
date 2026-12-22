@@ -104,6 +104,8 @@ object Natives {
      * A pollable fd that turns readable on package changes, or -errno.
      */
     external fun getPackageEventFd(): Int
+    external fun getUidPolicySnapshot(): LongArray?
+    external fun getUidPolicyEventFd(generation: Long): Int
 
     private const val NON_ROOT_DEFAULT_PROFILE_KEY = "$"
     private const val NOBODY_UID = 9999

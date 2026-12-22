@@ -31,7 +31,7 @@ class SuperUserRepositoryImpl : SuperUserRepository {
         private const val TAG = "SuperUserRepository"
     }
 
-    override suspend fun getAppList(): Result<Pair<List<AppInfo>, List<Int>>> = withContext(Dispatchers.IO) {
+    override suspend fun getAppList(recordedUids: Set<Int>?): Result<Pair<List<AppInfo>, List<Int>>> = withContext(Dispatchers.IO) {
         runCatching {
             if (!KsuCli.SHELL.isRoot) {
                 return@withContext Result.failure(
@@ -82,7 +82,11 @@ class SuperUserRepositoryImpl : SuperUserRepository {
                             (ai.flags and ApplicationInfo.FLAG_HAS_CODE) != 0
                 }.map {
                     val appInfo = it.applicationInfo!!
-                    val profile = Natives.getAppProfile(it.packageName, appInfo.uid)
+                    val profile = if (recordedUids == null || appInfo.uid in recordedUids) {
+                        Natives.getAppProfile(it.packageName, appInfo.uid)
+                    } else {
+                        null // An unrecorded UID has neither a grant nor a custom profile.
+                    }
                     AppInfo(
                         label = appInfo.loadLabel(pm).toString(),
                         packageInfo = it,

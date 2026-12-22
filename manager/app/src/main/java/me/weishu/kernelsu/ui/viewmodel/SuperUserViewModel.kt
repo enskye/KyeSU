@@ -10,10 +10,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,6 +20,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.text.Collator
+import java.util.Collections
+import java.util.IdentityHashMap
+import java.util.Locale
 import me.weishu.kernelsu.Natives
 import me.weishu.kernelsu.data.repository.SettingsRepository
 import me.weishu.kernelsu.data.repository.SettingsRepositoryImpl
@@ -31,14 +33,13 @@ import me.weishu.kernelsu.ksuApp
 import me.weishu.kernelsu.ui.component.SearchStatus
 import me.weishu.kernelsu.ui.screen.superuser.GroupedApps
 import me.weishu.kernelsu.ui.screen.superuser.SuperUserUiState
+import me.weishu.kernelsu.ui.util.AppChanges
+import me.weishu.kernelsu.ui.util.AppRefresh
 import me.weishu.kernelsu.ui.util.PackageEvents
 import me.weishu.kernelsu.ui.util.PinyinUtil
+import me.weishu.kernelsu.ui.util.UidPolicySnapshot
 import me.weishu.kernelsu.ui.util.ownerNameForUid
 import me.weishu.kernelsu.ui.util.pickPrimary
-import java.text.Collator
-import java.util.Collections
-import java.util.IdentityHashMap
-import java.util.Locale
 
 
 enum class AppSortType {
@@ -91,8 +92,10 @@ class SuperUserViewModel(
             val apps: List<AppInfo>,
             val userIds: List<Int>,
             val packageSeq: Int,
+            val policy: UidPolicySnapshot?,
         )
 
+        private var cachedPolicy: UidPolicySnapshot? = null
         private var cachedPackageSeq: Int? = null
         private var appListScan: Deferred<Result<AppListSnapshot>>? = null
         private val scanScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -106,18 +109,20 @@ class SuperUserViewModel(
         // into a follow-up pass; no second repository scan can overlap it.
         private suspend fun scanApps(repo: SuperUserRepository): Result<AppListSnapshot> {
             while (true) {
-                val packageSeq = PackageEvents.sequence.value
-                val (apps, ids) = repo.getAppList().getOrElse {
+                val packageSeq = PackageEvents.sequence
+                val policy = UidPolicySnapshot.read()
+                val (apps, ids) = repo.getAppList(policy?.recordedUids).getOrElse {
                     Log.e(TAG, "loadApps failed", it)
                     return Result.failure(it)
                 }
-                val snapshot = AppListSnapshot(apps, ids, packageSeq)
+                val snapshot = AppListSnapshot(apps, ids, packageSeq, policy)
                 val published = synchronized(appsLock) {
-                    if (PackageEvents.sequence.value != packageSeq) {
+                    if (PackageEvents.sequence != packageSeq) {
                         false
                     } else {
                         cachedApps = apps
                         cachedUserIds = ids
+                        cachedPolicy = policy
                         cachedPackageSeq = packageSeq
                         true
                     }
@@ -131,9 +136,9 @@ class SuperUserViewModel(
             repo: SuperUserRepository,
         ): Result<AppListSnapshot> {
             val scan = synchronized(appsLock) {
-                val packageSeq = PackageEvents.sequence.value
+                val packageSeq = PackageEvents.sequence
                 if (useCache && cachedPackageSeq == packageSeq) {
-                    return Result.success(AppListSnapshot(cachedApps, cachedUserIds, packageSeq))
+                    return Result.success(AppListSnapshot(cachedApps, cachedUserIds, packageSeq, cachedPolicy))
                 }
                 appListScan?.takeUnless { it.isCompleted } ?: scanScope.async {
                     scanApps(repo)
@@ -164,31 +169,37 @@ class SuperUserViewModel(
     private var sortJob: Job? = null
     private var packageWatchJob: Job? = null
     private var scannedPackageSeq: Int? = null
-    var isNeedRefresh = false
-        private set
 
     init {
         viewModelScope.launchSearchQueryCollector(searchQuery, ::applySearchText)
-    }
-
-    fun markNeedRefresh() {
-        isNeedRefresh = true
     }
 
     fun startPackageWatch() {
         if (packageWatchJob?.isActive == true) return
         PackageEvents.start()
         packageWatchJob = viewModelScope.launch {
-            // StateFlow conflates bursts while the current refresh finishes.
-            // Observe initial load completion too, so events during it are not lost.
-            combine(
-                PackageEvents.sequence,
-                uiState.map { it.hasLoaded }.distinctUntilChanged(),
-            ) { seq, loaded -> seq to loaded }.collect { (seq, loaded) ->
-                if (loaded && seq != scannedPackageSeq) fetchAppList(silent = true)
+            uiState.first { it.hasLoaded }
+            val generation = synchronized(appsLock) { cachedPolicy?.generation } ?: 0L
+            PackageEvents.watchPolicy(generation).use {
+                PackageEvents.changes.collect { change ->
+                    if (requiredRefresh(change) == AppRefresh.NONE) return@collect
+                    // Batch a short burst without postponing updates indefinitely.
+                    delay(32)
+                    // Finish any started publication even if navigation stops the listener.
+                    viewModelScope.launch {
+                        when (requiredRefresh(PackageEvents.changes.value)) {
+                            AppRefresh.PACKAGES -> fetchAppList(silent = true)
+                            AppRefresh.POLICY -> refreshAppList()
+                            AppRefresh.NONE -> Unit
+                        }
+                    }.join()
+                }
             }
         }
     }
+
+    private fun requiredRefresh(change: AppChanges): AppRefresh =
+        change.requiredRefresh(scannedPackageSeq, synchronized(appsLock) { cachedPolicy?.generation })
 
     fun stopPackageWatch() {
         packageWatchJob?.cancel()
@@ -219,7 +230,7 @@ class SuperUserViewModel(
     private fun refilterVisibleApps(): Job = viewModelScope.launch {
         // Re-filter when a filter setting changes
         val grouped = withContext(Dispatchers.IO) {
-            buildGroups(filterApps(apps))
+            buildGroups(filterApps(apps), synchronized(appsLock) { cachedPolicy })
         }
         updateVisibleApps(grouped)
     }
@@ -349,11 +360,11 @@ class SuperUserViewModel(
         }
     }
 
-    private fun buildCachedGroups(apps: List<AppInfo>): List<GroupedApps> {
-        return buildGroups(apps.filter { it.packageName != ksuApp.packageName })
+    private fun buildCachedGroups(apps: List<AppInfo>, policy: UidPolicySnapshot?): List<GroupedApps> {
+        return buildGroups(apps.filter { it.packageName != ksuApp.packageName }, policy)
     }
 
-    private fun buildGroups(apps: List<AppInfo>): List<GroupedApps> {
+    private fun buildGroups(apps: List<AppInfo>, policy: UidPolicySnapshot?): List<GroupedApps> {
         val collator = Collator.getInstance(Locale.getDefault())
         val comparator = compareBy<AppInfo> {
             when {
@@ -365,7 +376,7 @@ class SuperUserViewModel(
         return apps.groupBy { it.uid }.map { (uid, list) ->
             val sorted = list.sortedWith(comparator)
             val primary = pickPrimary(sorted)
-            val shouldUmount = Natives.uidShouldUmount(uid)
+            val shouldUmount = policy?.shouldUmount(uid) ?: Natives.uidShouldUmount(uid)
             val ownerName = if (sorted.size > 1) ownerNameForUid(uid, sorted) else null
 
             GroupedApps(
@@ -431,12 +442,12 @@ class SuperUserViewModel(
 
     suspend fun fetchAppList(silent: Boolean = false) {
         refreshMutex.withLock {
-            if (silent && _uiState.value.hasLoaded && scannedPackageSeq == PackageEvents.sequence.value) return
+            if (silent && _uiState.value.hasLoaded && scannedPackageSeq == PackageEvents.sequence) return
             if (!silent) _uiState.update { it.copy(isRefreshing = true, error = null) }
 
             loadAppSnapshot(useCache = silent, repo = repo).onSuccess { snapshot ->
                 val (cachedGroups, grouped) = withContext(Dispatchers.IO) {
-                    val cached = buildCachedGroups(snapshot.apps)
+                    val cached = buildCachedGroups(snapshot.apps, snapshot.policy)
                     cached to buildVisibleGroups(cached, snapshot.apps)
                 }
 
@@ -454,68 +465,76 @@ class SuperUserViewModel(
                 }
             }
 
-            isNeedRefresh = false
         }
     }
 
-    private suspend fun refreshAppList(resort: Boolean = true) {
+    // Custom profile edits can leave the effective policy (and generation) unchanged.
+    fun refreshProfile(uid: Int) = viewModelScope.launch { refreshAppList(uid) }
+
+    private suspend fun refreshAppList(editedUid: Int? = null) {
         var needsScan = false
         refreshMutex.withLock {
-            val (currentApps, packageSeq) = synchronized(appsLock) { cachedApps to cachedPackageSeq }
-            if (packageSeq != PackageEvents.sequence.value) {
+            val (currentApps, packageSeq, previous) = synchronized(appsLock) {
+                Triple(cachedApps, cachedPackageSeq, cachedPolicy)
+            }
+            if (packageSeq != scannedPackageSeq || packageSeq != PackageEvents.sequence || currentApps.isEmpty()) {
                 needsScan = true
                 return@withLock
             }
-            if (currentApps.isEmpty()) return
-
-            repo.refreshProfiles(currentApps).onSuccess { updatedApps ->
-                // A profile refresh based on an older inventory must not replace it.
-                val published = synchronized(appsLock) {
-                    if (cachedApps !== currentApps || cachedPackageSeq != packageSeq ||
-                        PackageEvents.sequence.value != packageSeq) {
-                        false
-                    } else {
-                        cachedApps = updatedApps
-                        true
+            if (editedUid == null && PackageEvents.changes.value.requiredRefresh(packageSeq, previous?.generation) == AppRefresh.NONE) return
+            val policy = withContext(Dispatchers.IO) { UidPolicySnapshot.read() }
+            if (editedUid == null && policy != null && previous?.generation == policy.generation) return
+            val (updatedApps, cached, visible) = withContext(Dispatchers.IO) {
+                val changed = if (policy != null && previous != null) {
+                    policy.changedProfiles(previous)
+                } else {
+                    currentApps.mapTo(mutableSetOf()) { it.uid }
+                }
+                if (editedUid != null) changed.add(editedUid)
+                val affected = currentApps.filter { it.uid in changed }
+                val refreshed = if (affected.isEmpty()) emptyList() else {
+                    repo.refreshProfiles(affected).getOrElse {
+                        Log.e(TAG, "Profile refresh failed", it)
+                        return@withContext null
                     }
                 }
-                if (!published) {
+                val replacements = refreshed.iterator()
+                val updated = currentApps.map { if (it.uid in changed) replacements.next() else it }
+                val oldGroups = synchronized(groupedAppsLock) { cachedGroupedApps }
+                val rebuilt = buildCachedGroups(refreshed, policy).associateBy { it.uid }
+                val groups = oldGroups.map { group ->
+                    rebuilt[group.uid] ?: run {
+                        val umount = policy?.shouldUmount(group.uid) ?: group.shouldUmount
+                        if (umount == group.shouldUmount) group else group.copy(shouldUmount = umount)
+                    }
+                }
+                val filtered = buildVisibleGroups(groups, updated)
+                val ordered = if (editedUid == null) filtered else {
+                    // Preserve scroll position without sorting the whole list after a local edit.
+                    val remaining = filtered.associateByTo(LinkedHashMap()) { it.uid }
+                    buildList {
+                        for (group in _uiState.value.groupedApps) remaining.remove(group.uid)?.let { add(it) }
+                        addAll(remaining.values)
+                    }
+                }
+                Triple(updated, groups, ordered)
+            } ?: return
+            synchronized(appsLock) {
+                if (cachedApps !== currentApps || packageSeq != PackageEvents.sequence) {
                     needsScan = true
-                    return@onSuccess
+                } else {
+                    cachedApps = updatedApps
+                    cachedPolicy = policy
                 }
-
-                val (cachedGroups, grouped) = withContext(Dispatchers.IO) {
-                    val cached = buildCachedGroups(updatedApps)
-                    val visible = buildVisibleGroups(cached, updatedApps)
-                    val result = if (resort) {
-                        visible
-                    } else {
-                        val byUid = visible.associateBy { it.uid }
-                        _uiState.value.groupedApps.map { group ->
-                            byUid[group.uid] ?: group.copy(shouldUmount = Natives.uidShouldUmount(group.uid))
-                        }
-                    }
-                    cached to result
-                }
-                updateCachedGroupedApps(cachedGroups)
-
-                updateVisibleApps(grouped, resort = resort)
-                _uiState.update { it.copy(isRefreshing = false) }
-                isNeedRefresh = false
             }
+            if (needsScan) return@withLock
+            updateCachedGroupedApps(cached)
+            updateVisibleApps(visible, resort = editedUid == null)
         }
-        // Release refreshMutex before requesting a full inventory refresh.
-        if (needsScan) fetchAppList()
+        if (needsScan) fetchAppList(silent = editedUid == null)
     }
 
-    fun loadAppList(force: Boolean = false, resort: Boolean = true): Job {
-        return viewModelScope.launch {
-            if (force || _uiState.value.groupedApps.isEmpty()) {
-                fetchAppList()
-            } else {
-                refreshAppList(resort)
-            }
-        }
+    fun loadAppList(force: Boolean = false): Job = viewModelScope.launch {
+        fetchAppList(silent = !force && _uiState.value.hasLoaded)
     }
-
 }

@@ -98,6 +98,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import me.weishu.kernelsu.Natives
 import me.weishu.kernelsu.R
+import me.weishu.kernelsu.ksuApp
 import me.weishu.kernelsu.ui.component.bottombar.BottomBar
 import me.weishu.kernelsu.ui.component.bottombar.MainPagerState
 import me.weishu.kernelsu.ui.component.bottombar.NavigationBadgeState
@@ -108,9 +109,9 @@ import me.weishu.kernelsu.ui.component.bottombar.useNavigationRail
 import me.weishu.kernelsu.ui.navigation3.IntentDispatcher
 import me.weishu.kernelsu.ui.navigation3.LocalNavigator
 import me.weishu.kernelsu.ui.navigation3.Navigator
-import me.weishu.kernelsu.ui.navigation3.swipeToDismiss
 import me.weishu.kernelsu.ui.navigation3.Route
 import me.weishu.kernelsu.ui.navigation3.rememberNavigator
+import me.weishu.kernelsu.ui.navigation3.swipeToDismiss
 import me.weishu.kernelsu.ui.screen.about.AboutScreen
 import me.weishu.kernelsu.ui.screen.appprofile.AppProfileScreen
 import me.weishu.kernelsu.ui.screen.colorpalette.ColorPaletteScreen
@@ -373,7 +374,7 @@ fun MainScreen(
     val badgeEnabled = enableNavigationBadge && isFullFeatured
     val moduleUiState by moduleViewModel.uiState.collectAsStateWithLifecycle()
 
-    val superUserViewModel = viewModel<SuperUserViewModel>()
+    val superUserViewModel = viewModel<SuperUserViewModel>(viewModelStoreOwner = ksuApp)
     val grantedUidCount by remember(superUserViewModel) {
         superUserViewModel.uiState
             .map { state -> state.groupedApps.count { it.anyAllowSu } }

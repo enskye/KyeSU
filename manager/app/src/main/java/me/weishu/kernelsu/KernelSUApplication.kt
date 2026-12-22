@@ -35,6 +35,7 @@ class KernelSUApplication : Application(), ViewModelStoreOwner {
         }
 
         val superUserViewModel = ViewModelProvider(this)[SuperUserViewModel::class.java]
+        superUserViewModel.initializePreferences()
         superUserViewModel.loadAppList()
 
         val webroot = File(dataDir, "webroot")

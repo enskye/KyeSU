@@ -56,6 +56,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -279,10 +280,17 @@ fun SearchAppBar(
             val window = LocalWindowInfo.current
             LaunchedEffect(searchBarState.targetValue) {
                 if (searchBarState.targetValue == SearchBarValue.Expanded) {
-                    snapshotFlow { window.isWindowFocused }.first { it }
-                    if (hasFocusReassignBug) delay(100)
+                    // The IME request can be cancelled while the search dialog takes over
+                    // from the collapsed field. Wait for its final layout and input session.
+                    snapshotFlow {
+                        window.isWindowFocused && searchBarState.currentValue == SearchBarValue.Expanded &&
+                            searchBarState.progress >= 1f
+                    }.first { it }
                     requester.requestFocus()
-                    keyboard?.show()
+                    withFrameNanos { }
+                    if (window.isWindowFocused && searchBarState.targetValue == SearchBarValue.Expanded) {
+                        keyboard?.show()
+                    }
                 }
             }
             if (floating) {

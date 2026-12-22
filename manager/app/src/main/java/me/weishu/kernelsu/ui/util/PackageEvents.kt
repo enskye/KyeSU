@@ -1,68 +1,106 @@
 package me.weishu.kernelsu.ui.util
 
+import android.os.Looper
+import android.os.MessageQueue.OnFileDescriptorEventListener.EVENT_INPUT
 import android.os.ParcelFileDescriptor
 import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
-import android.system.StructPollfd
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import me.weishu.kernelsu.Natives
-import java.io.FileDescriptor
+import java.io.Closeable
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import kotlin.concurrent.thread
 
-/**
- * Package change sequence from the kernel. It moves after every packages.list rewrite,
- * so it covers installs and removals from any source. Stays at 0 on kernels without it.
- */
-object PackageEvents {
-    private val _sequence = MutableStateFlow(0)
-    val sequence: StateFlow<Int> = _sequence.asStateFlow()
+internal enum class AppRefresh { NONE, PACKAGES, POLICY }
 
-    private var started = false
-    private var eventFd: ParcelFileDescriptor? = null
+internal data class AppChanges(val packageSeq: Int = 0, val generation: Long = 0) {
+    fun requiredRefresh(scannedSeq: Int?, cachedGeneration: Long?): AppRefresh = when {
+        scannedSeq != packageSeq -> AppRefresh.PACKAGES
+        generation > (cachedGeneration ?: 0L) -> AppRefresh.POLICY
+        else -> AppRefresh.NONE
+    }
+}
 
-    @Synchronized
+internal object PackageEvents {
+    private val pending = MutableStateFlow(AppChanges())
+    val changes = pending.asStateFlow()
+    val sequence: Int get() = changes.value.packageSeq
+
+    // The shared inventory is also consumed by WebUI when Superuser is closed.
+    private var packages: EventSource? = null
+
     fun start() {
-        if (started) return
+        if (packages != null) return
         val fd = Natives.getPackageEventFd()
-        if (fd < 0) {
-            // Kernels without the ioctl answer ENOTTY; don't ask them again.
-            started = fd == -OsConstants.ENOTTY
-            return
-        }
-        started = true
-        val pfd = ParcelFileDescriptor.adoptFd(fd).also { eventFd = it }
-        val buf = ByteArray(Int.SIZE_BYTES)
-        try {
-            readSequence(pfd.fileDescriptor, buf)
-        } catch (_: ErrnoException) {
-            return
-        }
-        thread(name = "ksu-pkg-events", isDaemon = true) { watch(pfd.fileDescriptor, buf) }
+        if (fd < 0) return
+        val source = EventSource(fd, Int.SIZE_BYTES, { seq ->
+            pending.update { it.copy(packageSeq = seq.toInt()) }
+        }, { packages = null })
+        packages = source
+        source.start(readInitial = true)
     }
 
-    private fun readSequence(fd: FileDescriptor, buf: ByteArray) {
-        if (Os.read(fd, buf, 0, buf.size) == buf.size) {
-            _sequence.value = ByteBuffer.wrap(buf).order(ByteOrder.nativeOrder()).int
-        }
+    fun watchPolicy(generation: Long): Closeable? {
+        val fd = Natives.getUidPolicyEventFd(generation)
+        if (fd < 0) return null
+        return EventSource(fd, Long.SIZE_BYTES, { value ->
+            pending.update { it.copy(generation = value) }
+        }).also { it.start(readInitial = false) }
     }
 
-    private fun watch(fd: FileDescriptor, buf: ByteArray) {
-        val pollFds = arrayOf(StructPollfd().apply {
-            this.fd = fd
-            events = OsConstants.POLLIN.toShort()
-        })
-        while (true) {
+    // Both kernel fds report their latest counter, so no event queue or polling thread is needed.
+    private class EventSource(
+        raw: Int,
+        size: Int,
+        private val publish: (Long) -> Unit,
+        private val onClosed: () -> Unit = {},
+    ) : Closeable {
+        private val descriptor = ParcelFileDescriptor.adoptFd(raw)
+        private val fd = descriptor.fileDescriptor
+        private val queue = Looper.getMainLooper().queue
+        private val buffer = ByteBuffer.allocate(size).order(ByteOrder.nativeOrder())
+        private var closed = false
+
+        fun start(readInitial: Boolean) {
             try {
-                Os.poll(pollFds, -1)
-                readSequence(fd, buf)
-            } catch (e: ErrnoException) {
-                if (e.errno != OsConstants.EINTR) return
+                Os.fcntlInt(fd, OsConstants.F_SETFL, OsConstants.O_NONBLOCK)
+                // The package fd starts at the current sequence; policy fds replay
+                // changes since the supplied snapshot through their first POLLIN.
+                if (readInitial && !readCounter()) return close()
+                queue.addOnFileDescriptorEventListener(fd, EVENT_INPUT) { _, events ->
+                    if (events and EVENT_INPUT != 0 && readCounter()) {
+                        EVENT_INPUT
+                    } else {
+                        close()
+                        0
+                    }
+                }
+            } catch (_: ErrnoException) {
+                close()
             }
+        }
+
+        private fun readCounter(): Boolean {
+            while (true) {
+                try {
+                    if (Os.read(fd, buffer.array(), 0, buffer.capacity()) != buffer.capacity()) return false
+                    publish(if (buffer.capacity() == Int.SIZE_BYTES) buffer.getInt(0).toLong() else buffer.getLong(0))
+                    return true
+                } catch (e: ErrnoException) {
+                    if (e.errno != OsConstants.EINTR) return e.errno == OsConstants.EAGAIN
+                }
+            }
+        }
+
+        override fun close() {
+            if (closed) return
+            closed = true
+            queue.removeOnFileDescriptorEventListener(fd)
+            descriptor.close()
+            onClosed()
         }
     }
 }

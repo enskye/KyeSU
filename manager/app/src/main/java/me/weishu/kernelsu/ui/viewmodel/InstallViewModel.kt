@@ -33,9 +33,18 @@ internal class InstallViewModel : ViewModel() {
     var ready: InstallInfo? = null
         private set
 
-    fun preload() {
-        if (pending?.isActive == true) return
+    private var rootState: Boolean? = null
+
+    fun invalidate() {
+        pending?.cancel()
+        pending = null
         ready = null
+    }
+
+    fun preload(hasRoot: Boolean? = rootState) {
+        if (rootState == hasRoot && pending?.isCancelled == false) return
+        invalidate()
+        rootState = hasRoot
         pending = viewModelScope.async(Dispatchers.IO) {
             val ab = isAbDevice()
             InstallInfo(
@@ -49,7 +58,8 @@ internal class InstallViewModel : ViewModel() {
     suspend fun prepare(): InstallInfo {
         ready?.let { return it }
         if (pending == null || pending?.isCancelled == true) preload()
-        return checkNotNull(pending).await().also { ready = it }
+        val load = checkNotNull(pending)
+        return load.await().also { if (pending === load) ready = it }
     }
 }
 
