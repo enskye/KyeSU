@@ -16,13 +16,12 @@ import android.text.TextUtils
 import android.util.Base64
 import android.util.Log
 import android.view.Window
+import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.webkit.JavascriptInterface
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
-import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.net.toUri
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import com.topjohnwu.superuser.CallbackList
 import com.topjohnwu.superuser.ShellUtils
 import com.topjohnwu.superuser.internal.UiThreadHandler
@@ -266,7 +265,7 @@ class WebViewInterface(private val state: WebUIState) {
                 val obj = JSONObject()
                 obj.put("packageName", pkg.packageName)
                 obj.put("versionName", pkg.versionName ?: "")
-                obj.put("versionCode", PackageInfoCompat.getLongVersionCode(pkg))
+                obj.put("versionCode", pkg.longVersionCode)
                 obj.put("appLabel", appInfo.label)
                 obj.put("isSystem", app?.let { (it.flags and ApplicationInfo.FLAG_SYSTEM) != 0 } ?: JSONObject.NULL)
                 obj.put("uid", app?.uid ?: JSONObject.NULL)
@@ -508,10 +507,10 @@ class WebUIDownloadInterface(private val state: WebUIState) {
 }
 
 fun hideSystemUI(window: Window) =
-    WindowInsetsControllerCompat(window, window.decorView).let { controller ->
-        controller.hide(WindowInsetsCompat.Type.systemBars())
-        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+    window.insetsController?.let { controller ->
+        controller.hide(WindowInsets.Type.systemBars())
+        controller.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
     }
 
 fun showSystemUI(window: Window) =
-    WindowInsetsControllerCompat(window, window.decorView).show(WindowInsetsCompat.Type.systemBars())
+    window.insetsController?.show(WindowInsets.Type.systemBars())

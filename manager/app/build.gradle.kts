@@ -110,9 +110,11 @@ android {
 
     packaging {
         dex {
+            // Compress classes.dex to keep the downloadable APK small.
             useLegacyPackaging = true
         }
         jniLibs {
+            // ksud and adbroot must be extracted into nativeLibraryDir.
             useLegacyPackaging = true
             excludes += "lib/*/libandroidx.graphics.path.so"
         }
@@ -193,7 +195,6 @@ base {
 
 dependencies {
     implementation(libs.androidx.activity.compose)
-    implementation(libs.androidx.core.splashscreen)
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.material.icons.extended)

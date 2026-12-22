@@ -3,15 +3,15 @@ package me.weishu.kernelsu.ui.util.module
 import android.app.AppOpsManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ShortcutInfo
+import android.content.pm.ShortcutManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.drawable.Icon
 import android.net.Uri
 import android.provider.Settings
 import android.util.Log
 import android.widget.Toast
-import androidx.core.content.pm.ShortcutInfoCompat
-import androidx.core.content.pm.ShortcutManagerCompat
-import androidx.core.graphics.drawable.IconCompat
 import androidx.core.graphics.scale
 import androidx.core.net.toUri
 import com.topjohnwu.superuser.io.SuFile
@@ -100,13 +100,18 @@ object Shortcut {
         shortcutIntent: Intent,
         logPrefix: String
     ) {
+        val manager = context.getSystemService(ShortcutManager::class.java)
+        if (manager == null) {
+            Toast.makeText(context, R.string.module_shortcut_not_supported, Toast.LENGTH_SHORT).show()
+            return
+        }
         val hasPinned = hasPinnedShortcut(context, shortcutId)
         Log.d(TAG, "$logPrefix: shortcutId=$shortcutId, hasPinned=$hasPinned")
 
-        val iconCompat = createShortcutIcon(context, iconUri)
-        val finalIcon = iconCompat ?: IconCompat.createWithResource(context, R.mipmap.ic_launcher)
+        val finalIcon = loadShortcutBitmap(context, iconUri)?.let(Icon::createWithBitmap)
+            ?: Icon.createWithResource(context, R.mipmap.ic_launcher)
 
-        val shortcut = ShortcutInfoCompat.Builder(context, shortcutId)
+        val shortcut = ShortcutInfo.Builder(context, shortcutId)
             .setShortLabel(name)
             .setIntent(shortcutIntent)
             .setIcon(finalIcon)
@@ -114,7 +119,7 @@ object Shortcut {
 
         try {
             Log.d(TAG, "$logPrefix: pushDynamicShortcut() called for moduleId=$moduleId")
-            ShortcutManagerCompat.pushDynamicShortcut(context, shortcut)
+            manager.pushDynamicShortcut(shortcut)
         } catch (t: Throwable) {
             Log.w(TAG, "$logPrefix: pushDynamicShortcut() threw exception for moduleId=$moduleId: ${t.message}", t)
         }
@@ -143,7 +148,7 @@ object Shortcut {
             showShortcutPermissionHint(context)
             return
         }
-        if (!ShortcutManagerCompat.isRequestPinShortcutSupported(context)) {
+        if (!manager.isRequestPinShortcutSupported) {
             Log.w(TAG, "$logPrefix: requestPinShortcut not supported on this launcher")
             Toast.makeText(
                 context,
@@ -155,7 +160,7 @@ object Shortcut {
 
         val pinned = try {
             Log.d(TAG, "$logPrefix: requestPinShortcut() called for moduleId=$moduleId")
-            val result = ShortcutManagerCompat.requestPinShortcut(context, shortcut, null)
+            val result = manager.requestPinShortcut(shortcut, null)
             Log.d(TAG, "$logPrefix: requestPinShortcut() result=$result")
             result
         } catch (t: Throwable) {
@@ -254,17 +259,9 @@ object Shortcut {
         }
     }
 
-    private fun createShortcutIcon(context: Context, iconUri: String?): IconCompat? {
-        val bitmap = loadShortcutBitmap(context, iconUri) ?: return null
-        return IconCompat.createWithBitmap(bitmap)
-    }
-
     private fun hasPinnedShortcut(context: Context, id: String): Boolean {
         return try {
-            val shortcuts = ShortcutManagerCompat.getShortcuts(
-                context,
-                ShortcutManagerCompat.FLAG_MATCH_PINNED
-            )
+            val shortcuts = context.getSystemService(ShortcutManager::class.java)?.pinnedShortcuts ?: return false
             val exists = shortcuts.any { it.id == id && it.isEnabled }
             Log.d(TAG, "hasPinnedShortcut: id=$id, exists=$exists")
             exists
@@ -275,14 +272,15 @@ object Shortcut {
     }
 
     private fun deleteShortcut(context: Context, id: String) {
+        val manager = context.getSystemService(ShortcutManager::class.java) ?: return
         try {
-            ShortcutManagerCompat.removeDynamicShortcuts(context, listOf(id))
+            manager.removeDynamicShortcuts(listOf(id))
             Log.d(TAG, "deleteShortcut: removed dynamic shortcut id=$id")
         } catch (t: Throwable) {
             Log.w(TAG, "deleteShortcut: removeDynamicShortcuts exception for id=$id: ${t.message}", t)
         }
         try {
-            ShortcutManagerCompat.disableShortcuts(context, listOf(id), "")
+            manager.disableShortcuts(listOf(id))
             Log.d(TAG, "deleteShortcut: disabled shortcut id=$id")
         } catch (t: Throwable) {
             Log.w(TAG, "deleteShortcut: disableShortcuts exception for id=$id: ${t.message}", t)

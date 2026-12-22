@@ -5,7 +5,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
-import androidx.core.content.ContextCompat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -135,7 +134,7 @@ object DownloadManager {
             putExtra(DownloadService.EXTRA_USER_AGENT, userAgent)
             putExtra(DownloadService.EXTRA_COMPLETION_ACTION, completionAction.name)
         }
-        ContextCompat.startForegroundService(context, intent)
+        context.startForegroundService(intent)
 
         return id
     }

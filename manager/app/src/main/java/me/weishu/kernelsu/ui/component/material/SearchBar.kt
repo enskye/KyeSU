@@ -1,12 +1,10 @@
 package me.weishu.kernelsu.ui.component.material
 
-import android.os.Build
 import androidx.annotation.StringRes
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.semantics.heading
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -65,7 +63,6 @@ import androidx.compose.ui.graphics.lerp as lerpColor
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -76,7 +73,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -108,8 +104,6 @@ fun SearchAppBar(
     val focusManager = LocalFocusManager.current
     val scaledDensity = LocalDensity.current
     val interactionSource = remember { MutableInteractionSource() }
-
-    val hasFocusReassignBug = Build.VERSION.SDK_INT <= 27
 
     val scope = rememberCoroutineScope()
     val searchBarState = rememberContainedSearchBarState()
@@ -179,30 +173,15 @@ fun SearchAppBar(
                     }
                     shouldClearOnCollapse = true
                     keyboardController?.hide()
-                    scope.launch {
-                        if (hasFocusReassignBug) delay(100)
-                        focusManager.clearFocus()
-                    }
+                    focusManager.clearFocus()
                 }
             }
     }
 
-    val isInputFieldEnabled = !hasFocusReassignBug || isSearchExpanded
-
     val inputField: @Composable (Modifier) -> Unit = { fieldModifier ->
-        val expandOnTapModifier = if (hasFocusReassignBug && !isSearchExpanded) {
-            Modifier.pointerInput(Unit) {
-                detectTapGestures {
-                    scope.launch { searchBarState.animateToExpanded() }
-                }
-            }
-        } else {
-            Modifier
-        }
         CompositionLocalProvider(LocalDensity provides scaledDensity) {
             SearchBarDefaults.InputField(
-                modifier = expandOnTapModifier.then(fieldModifier),
-                enabled = isInputFieldEnabled,
+                modifier = fieldModifier,
                 textFieldState = textFieldState,
                 searchBarState = searchBarState,
                 onSearch = {

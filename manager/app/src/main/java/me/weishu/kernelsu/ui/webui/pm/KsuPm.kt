@@ -2,7 +2,6 @@ package me.weishu.kernelsu.ui.webui.pm
 
 import android.content.pm.ApplicationInfo
 import android.webkit.JavascriptInterface
-import androidx.core.content.pm.PackageInfoCompat
 import me.weishu.kernelsu.data.model.AppInfo
 import me.weishu.kernelsu.ui.webui.webUIApps
 import org.json.JSONArray
@@ -67,7 +66,7 @@ object KsuPm {
         return JSONObject().apply {
             put("packageName", pkg.packageName)
             put("versionName", pkg.versionName ?: "")
-            put("versionCode", PackageInfoCompat.getLongVersionCode(pkg))
+            put("versionCode", pkg.longVersionCode)
             put("appLabel", appInfo.label)
             put("isSystem", app?.let { (it.flags and ApplicationInfo.FLAG_SYSTEM) != 0 } ?: JSONObject.NULL)
             put("uid", app?.uid ?: JSONObject.NULL)

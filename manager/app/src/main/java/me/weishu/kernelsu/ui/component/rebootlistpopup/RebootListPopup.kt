@@ -1,7 +1,6 @@
 package me.weishu.kernelsu.ui.component.rebootlistpopup
 
 import android.content.Context
-import android.os.Build
 import android.os.PowerManager
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
@@ -24,7 +23,7 @@ fun getRebootListOption(): List<RebootListOption> {
 
     @Suppress("DEPRECATION")
     val isRebootingUserspaceSupported =
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && pm?.isRebootingUserspaceSupported == true
+        pm?.isRebootingUserspaceSupported == true
 
     return buildList {
         add(RebootListOption(R.string.reboot, ""))

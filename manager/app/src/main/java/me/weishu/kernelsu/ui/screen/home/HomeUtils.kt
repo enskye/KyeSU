@@ -2,7 +2,6 @@ package me.weishu.kernelsu.ui.screen.home
 
 import android.content.Context
 import androidx.compose.runtime.Immutable
-import androidx.core.content.pm.PackageInfoCompat
 
 @Immutable
 data class ManagerVersion(
@@ -22,7 +21,7 @@ data class SystemInfo(
 
 fun getManagerVersion(context: Context): ManagerVersion {
     val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)!!
-    val versionCode = PackageInfoCompat.getLongVersionCode(packageInfo)
+    val versionCode = packageInfo.longVersionCode
     return ManagerVersion(
         versionName = packageInfo.versionName!!,
         versionCode = versionCode
