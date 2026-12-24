@@ -99,6 +99,8 @@ import me.weishu.kernelsu.ui.component.dialog.rememberConfirmDialog
 import me.weishu.kernelsu.ui.component.markdown.LazyDocumentColumn
 import me.weishu.kernelsu.ui.component.markdown.NativeDocumentContent
 import me.weishu.kernelsu.ui.component.markdown.rememberNativeDocument
+import me.weishu.kernelsu.ui.component.material.CardAction
+import me.weishu.kernelsu.ui.component.material.ConnectedActions
 import me.weishu.kernelsu.ui.component.material.ExpressiveScaffold
 import me.weishu.kernelsu.ui.component.material.ExpressiveTabRow
 import me.weishu.kernelsu.ui.component.material.SearchAppBar
@@ -241,6 +243,7 @@ fun ModuleRepoScreenMaterial(
                         Text(text = stringResource(emptyMessage), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.height(12.dp))
                         Button(
+                            shapes = ButtonDefaults.shapes(),
                             onClick = actions.onRefresh,
                         ) {
                             Text(stringResource(R.string.network_retry))
@@ -617,7 +620,7 @@ private fun LazyItemScope.detailStatus(state: ModuleRepoDetailUiState, onRetry: 
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(12.dp))
-                    Button(onClick = onRetry) { Text(stringResource(R.string.network_retry)) }
+                    Button(shapes = ButtonDefaults.shapes(), onClick = onRetry) { Text(stringResource(R.string.network_retry)) }
                 }
             }
         }
@@ -681,7 +684,7 @@ private fun ReadmePage(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(12.dp))
-                    Button(onClick = onRetry) { Text(stringResource(R.string.network_retry)) }
+                    Button(shapes = ButtonDefaults.shapes(), onClick = onRetry) { Text(stringResource(R.string.network_retry)) }
                 }
                 else -> Text(
                     text = stringResource(R.string.module_repo_no_readme),
@@ -840,36 +843,11 @@ private fun ReleaseZipSegmentedItem(
         trailingContent = if (!canInstall) null else {
             {
                 val downloadedUri = handle.downloadedUri
-                if (downloadedUri != null) {
-                    FilledTonalButton(
-                        onClick = {
-                            scope.launch {
-                                if (isDownloadAvailable(downloadedUri)) {
-                                    onInstallModule(downloadedUri)
-                                } else {
-                                    handle.setDownloaded(null)
-                                }
-                            }
-                        },
-                        contentPadding = ButtonDefaults.TextButtonContentPadding
-                    ) {
-                        val label = stringResource(if (isScript) R.string.script_run else R.string.install)
-                        Icon(
-                            modifier = Modifier.size(20.dp),
-                            imageVector = if (isScript) Icons.Outlined.PlayArrow else Icons.Outlined.InstallMobile,
-                            contentDescription = label
-                        )
-                        Text(
-                            modifier = Modifier.padding(start = 7.dp),
-                            text = label,
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                    }
-                } else {
-                    FilledTonalButton(
+                ConnectedActions(
+                    first = CardAction(
+                        label = stringResource(R.string.download),
+                        enabled = !handle.isDownloading && downloadedUri == null,
                         onClick = onClickDownload,
-                        enabled = !handle.isDownloading,
-                        contentPadding = ButtonDefaults.TextButtonContentPadding
                     ) {
                         if (handle.isDownloading) {
                             CircularWavyProgressIndicator(
@@ -877,19 +855,31 @@ private fun ReleaseZipSegmentedItem(
                                 modifier = Modifier.size(20.dp),
                             )
                         } else {
-                            Icon(
-                                modifier = Modifier.size(20.dp),
-                                imageVector = Icons.Outlined.Download,
-                                contentDescription = stringResource(R.string.download)
-                            )
-                            Text(
-                                modifier = Modifier.padding(start = 7.dp),
-                                text = stringResource(R.string.download),
-                                style = MaterialTheme.typography.labelMedium,
-                            )
+                            Icon(Icons.Outlined.Download, null, Modifier.size(20.dp))
                         }
-                    }
-                }
+                    },
+                    second = CardAction(
+                        label = stringResource(if (isScript) R.string.script_run else R.string.install),
+                        enabled = downloadedUri != null && !handle.isDownloading,
+                        onClick = {
+                            if (downloadedUri != null) {
+                                scope.launch {
+                                    if (isDownloadAvailable(downloadedUri)) {
+                                        onInstallModule(downloadedUri)
+                                    } else {
+                                        handle.setDownloaded(null)
+                                    }
+                                }
+                            }
+                        },
+                    ) {
+                        Icon(
+                            imageVector = if (isScript) Icons.Outlined.PlayArrow else Icons.Outlined.InstallMobile,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    },
+                )
             }
         },
     )
@@ -908,6 +898,7 @@ private fun InfoLinkItem(
         trailingContent = url?.takeIf { it.isNotEmpty() }?.let { link ->
             {
                 FilledTonalButton(
+                    shapes = ButtonDefaults.shapes(),
                     modifier = Modifier.defaultMinSize(52.dp, 32.dp),
                     onClick = { uriHandler.openUri(link) },
                     contentPadding = ButtonDefaults.TextButtonContentPadding

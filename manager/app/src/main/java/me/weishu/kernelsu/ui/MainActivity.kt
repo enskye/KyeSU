@@ -236,6 +236,7 @@ class MainActivity : ComponentActivity() {
                     }
 
                     val navDisplay = @Composable {
+                        val motionScheme = MaterialTheme.motionScheme
                         NavDisplay(
                             backStack = navigator.backStack,
                             entryDecorators = listOf(
@@ -247,18 +248,15 @@ class MainActivity : ComponentActivity() {
                             onBack = goBack,
                             transitionSpec = {
                                 slideInHorizontally(
-                                    animationSpec = tween(
-                                        durationMillis = 300,
-                                        easing = CubicBezierEasing(0.1f, 0.1f, 0f, 1f),
-                                    ),
+                                    animationSpec = motionScheme.defaultSpatialSpec(),
                                     initialOffsetX = { width -> width / 5 },
                                 ) togetherWith ExitTransition.None
                             },
                             popTransitionSpec = {
                                 if (motion.committed) backLayersOnly() else {
-                                    slideInHorizontally(tween(450, easing = EmphasizedBack)) { -it / 5 } togetherWith
-                                        (slideOutHorizontally(tween(450, easing = EmphasizedBack)) { it / 5 } +
-                                            fadeOut(tween(90)))
+                                    slideInHorizontally(motionScheme.defaultSpatialSpec()) { -it / 5 } togetherWith
+                                        (slideOutHorizontally(motionScheme.defaultSpatialSpec()) { it / 5 } +
+                                            fadeOut(motionScheme.fastEffectsSpec()))
                                 }
                             },
                             predictivePopTransitionSpec = { backLayersOnly() },

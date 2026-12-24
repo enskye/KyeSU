@@ -1,5 +1,10 @@
 package me.weishu.kernelsu.ui.screen.module
 
+import me.weishu.kernelsu.ui.component.material.ExpressiveBottomSheet
+import me.weishu.kernelsu.ui.component.material.dismissAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.animation.core.animateDpAsState
 import android.annotation.SuppressLint
 import android.app.Activity.RESULT_OK
 import android.content.ClipData
@@ -17,9 +22,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -30,7 +33,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -61,7 +63,6 @@ import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CheckableDropdownMenuItem
 import androidx.compose.material3.DropdownMenuGroup
@@ -73,11 +74,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SelectableDropdownMenuItem
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.ProvideTextStyle
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SmallExtendedFloatingActionButton
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -90,7 +88,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -109,7 +106,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.FixedScale
@@ -120,7 +116,6 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -139,10 +134,13 @@ import me.weishu.kernelsu.ui.component.ObserveAsEvents
 import me.weishu.kernelsu.ui.component.ScrollToTopOnChange
 import me.weishu.kernelsu.ui.component.dialog.rememberConfirmDialog
 import me.weishu.kernelsu.ui.component.dialog.rememberLoadingDialog
+import me.weishu.kernelsu.ui.component.material.CardAction
+import me.weishu.kernelsu.ui.component.material.ConnectedActions
 import me.weishu.kernelsu.ui.component.material.ExpressiveScaffold
 import me.weishu.kernelsu.ui.component.material.ExpressiveSwitch
 import me.weishu.kernelsu.ui.component.material.SearchAppBar
 import me.weishu.kernelsu.ui.component.material.SearchSections
+import me.weishu.kernelsu.ui.component.material.rememberExpressiveSheetState
 import me.weishu.kernelsu.ui.component.material.searchItems
 import me.weishu.kernelsu.ui.component.material.withoutFloatingSearchBar
 import me.weishu.kernelsu.ui.component.material.SnackBarHost
@@ -540,11 +538,9 @@ fun ModulePagerMaterial(
         onPickShortcutIcon = { pickShortcutIconLauncher.launch("image/*") },
         onDeleteShortcut = {
             shortcutState.deleteShortcut(context)
-            showShortcutDialog.value = false
         },
         onConfirmShortcut = {
             shortcutState.createShortcut(context)
-            showShortcutDialog.value = false
         },
     )
 }
@@ -631,13 +627,9 @@ private fun ModuleShortcutSheet(
         Toast.makeText(context, resources.getString(R.string.module_shortcut_scheme_copied), Toast.LENGTH_SHORT).show()
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
-        )
-    ) {
+    val sheetState = rememberExpressiveSheetState()
+    val dismiss = sheetState.dismissAction(onDismiss)
+    ExpressiveBottomSheet(sheetState, onDismiss) {
         Column(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -683,6 +675,7 @@ private fun ModuleShortcutSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 TextButton(
+                    shapes = ButtonDefaults.shapes(),
                     onClick = onPickShortcutIcon,
                     colors = ButtonDefaults.textButtonColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -719,7 +712,11 @@ private fun ModuleShortcutSheet(
             )
             if (shortcutState.hasExistingShortcut) {
                 TextButton(
-                    onClick = onDeleteShortcut,
+                    shapes = ButtonDefaults.shapes(),
+                    onClick = {
+                        onDeleteShortcut()
+                        dismiss()
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.textButtonColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -730,6 +727,7 @@ private fun ModuleShortcutSheet(
                 }
             }
             TextButton(
+                shapes = ButtonDefaults.shapes(),
                 onClick = ::copyShortcutUrl,
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.textButtonColors(
@@ -743,13 +741,18 @@ private fun ModuleShortcutSheet(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 OutlinedButton(
-                    onClick = onDismiss,
+                    shapes = ButtonDefaults.shapes(),
+                    onClick = dismiss,
                     modifier = Modifier.weight(1f),
                 ) {
                     Text(stringResource(id = android.R.string.cancel))
                 }
                 Button(
-                    onClick = onConfirmShortcut,
+                    shapes = ButtonDefaults.shapes(),
+                    onClick = {
+                        onConfirmShortcut()
+                        dismiss()
+                    },
                     modifier = Modifier.weight(1f),
                 ) {
                     Text(
@@ -919,64 +922,27 @@ private fun ModuleItem(
                     enter = fadeIn(),
                     exit = fadeOut()
                 ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        if (module.hasActionScript) {
-                            CombinedClickableButton(
-                                onClick = {
-                                    onExecuteAction()
-                                    closeSearch()
-                                },
-                                onLongClick = { onAddShortcut(ShortcutType.Action) },
-                                modifier = Modifier.defaultMinSize(52.dp, 32.dp),
-                                shape = ButtonDefaults.filledTonalShape,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                ),
-                                contentPadding = ButtonDefaults.TextButtonContentPadding
-                            ) {
-                                Icon(
-                                    modifier = Modifier.size(20.dp),
-                                    imageVector = Icons.Outlined.PlayArrow,
-                                    contentDescription = null
-                                )
-                                if (!module.hasWebUi && !hasUpdate) {
-                                    Text(
-                                        modifier = Modifier.padding(start = 7.dp),
-                                        text = stringResource(R.string.action),
-                                    )
-                                }
-                            }
-                        }
+                    val action = if (!module.hasActionScript) null else CardAction(
+                        label = stringResource(R.string.action),
+                        onClick = {
+                            onExecuteAction()
+                            closeSearch()
+                        },
+                        onLongClick = { onAddShortcut(ShortcutType.Action) },
+                    ) { Icon(Icons.Outlined.PlayArrow, null, Modifier.size(20.dp)) }
+                    val open = if (!module.hasWebUi) null else CardAction(
+                        label = stringResource(R.string.open),
+                        onClick = {
+                            onOpenWebUi()
+                            closeSearch()
+                        },
+                        onLongClick = { onAddShortcut(ShortcutType.WebUI) },
+                    ) { Icon(Icons.Outlined.Code, null, Modifier.size(20.dp)) }
 
-                        if (module.hasWebUi) {
-                            CombinedClickableButton(
-                                onClick = {
-                                    onOpenWebUi()
-                                    closeSearch()
-                                },
-                                onLongClick = { onAddShortcut(ShortcutType.WebUI) },
-                                modifier = Modifier.defaultMinSize(52.dp, 32.dp),
-                                shape = ButtonDefaults.filledTonalShape,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                ),
-                                contentPadding = ButtonDefaults.TextButtonContentPadding
-                            ) {
-                                Icon(
-                                    modifier = Modifier.size(20.dp),
-                                    imageVector = Icons.Outlined.Code,
-                                    contentDescription = null
-                                )
-                                if (!module.hasActionScript && !hasUpdate) {
-                                    Text(
-                                        modifier = Modifier.padding(start = 7.dp),
-                                        text = stringResource(R.string.open)
-                                    )
-                                }
-                            }
-                        }
+                    if (action != null && open != null) {
+                        ConnectedActions(action, open)
+                    } else {
+                        (action ?: open)?.let { SingleModuleAction(it, showLabel = !hasUpdate) }
                     }
                 }
 
@@ -989,10 +955,10 @@ private fun ModuleItem(
                 ) {
                     Row {
                         Button(
+                            shapes = ButtonDefaults.shapes(),
                             modifier = Modifier.defaultMinSize(52.dp, 32.dp),
                             enabled = !module.remove,
                             onClick = onUpdate,
-                            shape = ButtonDefaults.textShape,
                             contentPadding = ButtonDefaults.TextButtonContentPadding
                         ) {
                             Icon(
@@ -1013,6 +979,7 @@ private fun ModuleItem(
                 }
 
                 FilledTonalButton(
+                    shapes = ButtonDefaults.shapes(),
                     modifier = Modifier.defaultMinSize(52.dp, 32.dp),
                     onClick = onUninstallClicked,
                     contentPadding = ButtonDefaults.TextButtonContentPadding
@@ -1045,48 +1012,37 @@ private fun ModuleItem(
 }
 
 @Composable
-fun CombinedClickableButton(
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    shape: Shape = ButtonDefaults.shape,
-    colors: ButtonColors = ButtonDefaults.buttonColors(),
-    border: BorderStroke? = null,
-    contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
-    interactionSource: MutableInteractionSource? = null,
-    content: @Composable RowScope.() -> Unit,
-) {
-    val interactionSource = interactionSource ?: remember { MutableInteractionSource() }
-
+private fun SingleModuleAction(action: CardAction, showLabel: Boolean) {
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val radius by animateDpAsState(
+        targetValue = if (pressed) 12.dp else 20.dp,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+    )
     Surface(
-        modifier = modifier
-            .semantics { role = Role.Button }
-            .clip(shape)
-            .combinedClickable(
-                interactionSource = interactionSource,
-                indication = LocalIndication.current,
-                enabled = enabled,
-                onClick = onClick,
-                onLongClick = onLongClick
-            ),
-        shape = shape,
-        color = if (enabled) colors.containerColor else colors.disabledContainerColor,
-        contentColor = if (enabled) colors.contentColor else colors.disabledContentColor,
-        border = border,
+        shape = RoundedCornerShape(radius),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
     ) {
-        ProvideTextStyle(MaterialTheme.typography.labelLarge) {
-            Row(
-                Modifier
-                    .defaultMinSize(
-                        minWidth = ButtonDefaults.MinWidth,
-                        minHeight = ButtonDefaults.MinHeight,
-                    )
-                    .padding(contentPadding),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-                content = content,
-            )
+        Row(
+            modifier = Modifier
+                .defaultMinSize(minWidth = 56.dp, minHeight = ButtonDefaults.MinHeight)
+                .combinedClickable(
+                    interactionSource = source,
+                    role = Role.Button,
+                    onClick = action.onClick,
+                    onLongClick = action.onLongClick,
+                )
+                .padding(ButtonDefaults.TextButtonContentPadding),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (showLabel) {
+                action.icon()
+                Text(action.label, Modifier.padding(start = 7.dp), style = MaterialTheme.typography.labelLarge)
+            } else {
+                Box(Modifier.semantics { contentDescription = action.label }) { action.icon() }
+            }
         }
     }
 }

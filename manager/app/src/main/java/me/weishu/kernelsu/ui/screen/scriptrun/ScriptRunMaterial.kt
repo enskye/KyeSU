@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
@@ -124,6 +125,7 @@ internal fun ScriptRunScreenMaterial(
                 ParamsForm(state, prepared, actions)
                 SourceSection(prepared)
                 Button(
+                    shapes = ButtonDefaults.shapes(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp),
@@ -184,6 +186,7 @@ private fun InstallAnywayCard(actions: ScriptRunActions) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(stringResource(R.string.script_local_notice), style = MaterialTheme.typography.bodyMedium)
             OutlinedButton(
+                shapes = ButtonDefaults.shapes(),
                 onClick = actions.onInstallAsModule,
                 modifier = Modifier.padding(top = 8.dp),
             ) {

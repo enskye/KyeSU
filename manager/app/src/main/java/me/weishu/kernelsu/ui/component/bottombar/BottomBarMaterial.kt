@@ -1,9 +1,7 @@
 package me.weishu.kernelsu.ui.component.bottombar
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -111,18 +109,20 @@ fun BottomBarMaterial(navigationBadge: NavigationBadgeState, modifier: Modifier 
                     val expandedWidth = (with(density) {
                         textMeasurer.measure(label, style = labelStyle, maxLines = 1).size.width.toDp()
                     } + labelEndPadding).coerceAtMost(maxLabelWidth)
-                    // Matched timings keep the incoming and outgoing labels within the available width.
+                    // Use a non-overshooting spec so shrinking labels never get a negative width.
                     val labelWidth by animateDpAsState(
                         targetValue = if (selected) expandedWidth else 0.dp,
-                        animationSpec = tween(260, easing = FastOutSlowInEasing),
+                        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
                         label = "navigation label width",
                     )
                     val background by animateColorAsState(
                         if (selected) colors.secondaryContainer else colors.surfaceContainerHigh,
+                        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
                         label = "navigation item background",
                     )
                     val foreground by animateColorAsState(
                         if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant,
+                        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
                         label = "navigation item foreground",
                     )
                     Surface(

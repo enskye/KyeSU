@@ -1,5 +1,7 @@
 package me.weishu.kernelsu.ui.component.profile.dialogs
 
+import me.weishu.kernelsu.ui.component.material.ExpressiveBottomSheet
+import me.weishu.kernelsu.ui.component.material.dismissAction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,11 +16,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import me.weishu.kernelsu.ui.component.material.SegmentedCheckboxItem
 import me.weishu.kernelsu.ui.component.material.SegmentedColumn
+import me.weishu.kernelsu.ui.component.material.rememberExpressiveSheetState
 
 @Composable
 fun <T> MultiSelectDialog(
@@ -55,10 +55,9 @@ fun <T> MultiSelectDialog(
         }
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))
-    ) {
+    val sheetState = rememberExpressiveSheetState()
+    val dismiss = sheetState.dismissAction(onDismiss)
+    ExpressiveBottomSheet(sheetState, onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -83,7 +82,7 @@ fun <T> MultiSelectDialog(
                         )
                     }
                 }
-                IconButton(onClick = onDismiss) {
+                IconButton(onClick = dismiss) {
                     Icon(Icons.Filled.Close, contentDescription = null)
                 }
             }

@@ -3,7 +3,6 @@ package me.weishu.kernelsu.ui.component
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -66,7 +65,7 @@ fun AppIconImage(
         } else {
             Crossfade(
                 targetState = icon,
-                animationSpec = tween(durationMillis = 150),
+                animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
                 label = "IconFade"
             ) { bitmap ->
                 if (bitmap != null) {

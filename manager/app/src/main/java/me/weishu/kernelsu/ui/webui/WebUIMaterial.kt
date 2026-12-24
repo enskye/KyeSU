@@ -4,7 +4,7 @@ import android.content.Intent
 import androidx.activity.result.ActivityResultLauncher
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import me.weishu.kernelsu.R
+import me.weishu.kernelsu.ui.component.material.ExpressiveDialog
 
 @Composable
 fun HandleWebUIEventMaterial(
@@ -25,13 +26,14 @@ fun HandleWebUIEventMaterial(
         is WebUIEvent.ShowAlert -> {
             val showDialog = remember(event) { mutableStateOf(true) }
             if (showDialog.value) {
-                AlertDialog(
+                ExpressiveDialog(
                     onDismissRequest = {
                         webUIState.onAlertResult()
                         showDialog.value = false
                     },
                     confirmButton = {
                         TextButton(
+                            shapes = ButtonDefaults.shapes(),
                             onClick = {
                                 webUIState.onAlertResult()
                                 showDialog.value = false
@@ -50,13 +52,14 @@ fun HandleWebUIEventMaterial(
         is WebUIEvent.ShowConfirm -> {
             val showDialog = remember(event) { mutableStateOf(true) }
             if (showDialog.value) {
-                AlertDialog(
+                ExpressiveDialog(
                     onDismissRequest = {
                         webUIState.onConfirmResult(false)
                         showDialog.value = false
                     },
                     confirmButton = {
                         TextButton(
+                            shapes = ButtonDefaults.shapes(),
                             onClick = {
                                 webUIState.onConfirmResult(true)
                                 showDialog.value = false
@@ -67,6 +70,7 @@ fun HandleWebUIEventMaterial(
                     },
                     dismissButton = {
                         TextButton(
+                            shapes = ButtonDefaults.shapes(),
                             onClick = {
                                 webUIState.onConfirmResult(false)
                                 showDialog.value = false
@@ -86,13 +90,14 @@ fun HandleWebUIEventMaterial(
             val showDialog = remember(event) { mutableStateOf(true) }
             val state = remember(event) { mutableStateOf(event.defaultValue) }
             if (showDialog.value) {
-                AlertDialog(
+                ExpressiveDialog(
                     onDismissRequest = {
                         webUIState.onPromptResult(null)
                         showDialog.value = false
                     },
                     confirmButton = {
                         TextButton(
+                            shapes = ButtonDefaults.shapes(),
                             onClick = {
                                 webUIState.onPromptResult(state.value)
                                 showDialog.value = false
@@ -103,6 +108,7 @@ fun HandleWebUIEventMaterial(
                     },
                     dismissButton = {
                         TextButton(
+                            shapes = ButtonDefaults.shapes(),
                             onClick = {
                                 webUIState.onPromptResult(null)
                                 showDialog.value = false

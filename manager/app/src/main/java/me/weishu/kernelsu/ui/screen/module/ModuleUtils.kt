@@ -2,10 +2,8 @@ package me.weishu.kernelsu.ui.screen.module
 
 import android.content.Context
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.EaseInOutCubic
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -91,16 +89,9 @@ fun ExpandableDescriptionText(
     val progress = remember(text) { Animatable(if (expanded) 1f else 0f) }
     var canExpand by remember { mutableStateOf(true) }
 
-    LaunchedEffect(expanded) {
-        val target = if (expanded) 1f else 0f
-        if (progress.targetValue != target) {
-            val spec = if (expanded) {
-                tween<Float>(durationMillis = 280, easing = FastOutSlowInEasing)
-            } else {
-                tween<Float>(durationMillis = 320, easing = EaseInOutCubic)
-            }
-            progress.animateTo(target, animationSpec = spec)
-        }
+    val expansionSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    LaunchedEffect(progress, expanded) {
+        progress.animateTo(if (expanded) 1f else 0f, animationSpec = expansionSpec)
     }
 
     LaunchedEffect(canExpand, onCanExpandChange) {
@@ -148,7 +139,7 @@ fun ExpandableDescriptionText(
                 collapsedPlaceable.place(0, 0)
             }
         } else {
-            val currentProgress = progress.value
+            val currentProgress = progress.value.coerceIn(0f, 1f)
             val currentHeight = (collapsedHeight + (expandedHeight - collapsedHeight) * currentProgress)
                 .roundToInt()
                 .coerceIn(constraints.minHeight, constraints.maxHeight)

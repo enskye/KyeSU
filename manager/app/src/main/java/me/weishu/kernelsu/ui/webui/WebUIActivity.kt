@@ -9,7 +9,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -93,7 +92,7 @@ private fun MainContent(activity: ComponentActivity, onFinish: () -> Unit) {
     }
     val isLoading = webUIState.uiEvent is WebUIEvent.Loading
 
-    Crossfade(targetState = isLoading, animationSpec = tween(300)) { loading ->
+    Crossfade(targetState = isLoading, animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()) { loading ->
         if (loading) {
             LoadingContent()
         } else {

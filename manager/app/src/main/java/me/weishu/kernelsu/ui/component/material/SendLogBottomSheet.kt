@@ -19,12 +19,8 @@ import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -67,12 +63,9 @@ fun SendLogBottomSheet(
     val sendLog = stringResource(R.string.send_log)
     val loadingDialog = rememberLoadingDialog()
     val haptic = LocalHapticFeedback.current
-    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
+    val sheetState = rememberExpressiveSheetState()
     val scope = rememberCoroutineScope()
-    val dismiss = {
-        scope.launch { sheetState.hide() }
-        onDismiss()
-    }
+    val dismiss = sheetState.dismissAction(onDismiss)
 
     val exportBugreportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/gzip")
@@ -100,9 +93,9 @@ fun SendLogBottomSheet(
             snackbarHostState.showSnackbar(logSaved)
         }
     }
-    ModalBottomSheet(
-        onDismissRequest = { dismiss() },
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+    ExpressiveBottomSheet(
+        sheetState = sheetState,
+        onDismissRequest = onDismiss,
         content = {
             Row(
                 modifier = Modifier

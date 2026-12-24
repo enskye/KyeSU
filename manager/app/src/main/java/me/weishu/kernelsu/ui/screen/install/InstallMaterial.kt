@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -19,6 +20,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -196,13 +198,19 @@ internal fun InstallScreenMaterial(
                     )
                 }
             }
+            val nextHeight = ButtonDefaults.MediumContainerHeight
             Button(
+                shapes = ButtonDefaults.shapesFor(nextHeight),
+                contentPadding = ButtonDefaults.contentPaddingFor(nextHeight),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = 16.dp)
+                    .heightIn(min = nextHeight),
                 enabled = uiState.installMethod != null,
                 onClick = actions.onNext
-            ) { Text(stringResource(R.string.install_next)) }
+            ) {
+                Text(stringResource(R.string.install_next), style = ButtonDefaults.textStyleFor(nextHeight))
+            }
         }
     }
 }

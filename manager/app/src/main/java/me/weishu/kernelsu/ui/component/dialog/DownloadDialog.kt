@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -62,6 +63,7 @@ private fun DownloadDialogMaterial(
         },
         confirmButton = {
             TextButton(
+                shapes = ButtonDefaults.shapes(),
                 enabled = isValidUrl(url.trim()),
                 onClick = { onConfirm(url.trim()) }
             ) {
@@ -69,7 +71,7 @@ private fun DownloadDialogMaterial(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) {
                 Text(stringResource(android.R.string.cancel))
             }
         }

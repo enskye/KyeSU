@@ -1,5 +1,6 @@
 package me.weishu.kernelsu.ui.component.material
 
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.MaterialTheme
@@ -61,10 +62,10 @@ fun ExpressiveConfirmDialog(
         title = { Text(title) },
         text = message?.let { { Text(it) } },
         confirmButton = {
-            TextButton(onClick = onConfirm) { Text(confirmText) }
+            TextButton(shapes = ButtonDefaults.shapes(), onClick = onConfirm) { Text(confirmText) }
         },
         dismissButton = dismissText?.let {
-            { TextButton(onClick = onDismiss) { Text(it) } }
+            { TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text(it) } }
         },
     )
 }

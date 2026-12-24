@@ -2,7 +2,7 @@ package me.weishu.kernelsu.ui.component.choosekmidialog
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import me.weishu.kernelsu.R
+import me.weishu.kernelsu.ui.component.material.ExpressiveDialog
 import me.weishu.kernelsu.ui.component.material.SegmentedColumn
 import me.weishu.kernelsu.ui.component.material.SegmentedRadioItem
 import me.weishu.kernelsu.ui.util.getCurrentKmi
@@ -38,13 +39,14 @@ fun ChooseKmiDialogMaterial(
 
     val selectedKmi = remember(currentKmi) { mutableStateOf(currentKmi) }
 
-    AlertDialog(
+    ExpressiveDialog(
         onDismissRequest = {
             onDismissRequest()
             selectedKmi.value = currentKmi
         },
         confirmButton = {
             TextButton(
+                shapes = ButtonDefaults.shapes(),
                 onClick = {
                     onSelected(selectedKmi.value)
                     onDismissRequest()
@@ -55,7 +57,7 @@ fun ChooseKmiDialogMaterial(
             }
         },
         dismissButton = {
-            TextButton(onClick = {
+            TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                 onDismissRequest()
                 selectedKmi.value = currentKmi
             }) {
