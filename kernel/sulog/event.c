@@ -165,11 +165,10 @@ static noinline void ksu_sulog_emit_exec(__u16 event_type, const char *kernel_fi
 		if (!filename_len)
 			goto out_free_payload;
 	} else {
-		ssize_t copied = strscpy(filename_buf, kernel_filename, KSU_SULOG_MAX_FILENAME_LEN);
+		__u32 max_filename_len = min(remaining, KSU_SULOG_MAX_FILENAME_LEN);
+		ssize_t copied = strscpy(filename_buf, kernel_filename, max_filename_len);
 
-		if (copied <= 0)
-			goto out_free_payload;
-		filename_len = copied;
+		filename_len = copied < 0 ? max_filename_len : (__u32)copied + 1;
 	}
 
 	remaining -= filename_len;
@@ -213,7 +212,9 @@ static noinline void ksu_sulog_queue_grant_root(int retval, __u32 uid, __u32 eui
 		struct ksu_sulog_event event;
 		char filename;
 		char argv;
-	} record = { 0 };
+	} __packed record = { 0 };
+
+	static_assert(sizeof(record) == sizeof(record.event) + 2);
 
 	ksu_sulog_fill_task_info(&record.event, KSU_SULOG_EVENT_IOCTL_GRANT_ROOT, retval);
 	record.event.uid = uid;

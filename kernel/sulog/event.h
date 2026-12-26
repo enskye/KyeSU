@@ -6,8 +6,8 @@ struct ksu_event_queue;
 int ksu_sulog_events_init(void);
 void ksu_sulog_events_exit(void);
 
-static void ksu_sulog_emit_exec(__u16 event_type, const char *kernel_filename,
-				const char __user *filename_user, const char __user *const __user *argv_user);
+static noinline void ksu_sulog_emit_exec(__u16 event_type, const char *kernel_filename,
+					 const char __user *filename_user, const char __user *const __user *argv_user);
 int ksu_sulog_emit_grant_root(int retval, __u32 uid, __u32 euid, gfp_t gfp);
 
 struct ksu_event_queue *ksu_sulog_get_queue(void);
