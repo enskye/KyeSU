@@ -2,14 +2,12 @@
 #define __KSU_H_SULOG_EVENT
 
 struct ksu_event_queue;
-struct ksu_sulog_pending_event;
 
 int ksu_sulog_events_init(void);
 void ksu_sulog_events_exit(void);
 
-struct ksu_sulog_pending_event *ksu_sulog_capture_root_execve(const char *filename_kernel, const char __user *filename_user, const char __user *const __user *argv_user, gfp_t gfp);
-struct ksu_sulog_pending_event *ksu_sulog_capture_sucompat(const char *filename_kernel, const char __user *filename_user, const char __user *const __user *argv_user, gfp_t gfp);
-void ksu_sulog_emit_pending(struct ksu_sulog_pending_event *pending, int retval, gfp_t gfp);
+static void ksu_sulog_emit_exec(__u16 event_type, const char *kernel_filename,
+				const char __user *filename_user, const char __user *const __user *argv_user);
 int ksu_sulog_emit_grant_root(int retval, __u32 uid, __u32 euid, gfp_t gfp);
 
 struct ksu_event_queue *ksu_sulog_get_queue(void);
@@ -17,15 +15,13 @@ struct ksu_event_queue *ksu_sulog_get_queue(void);
 static noinline void do_ksu_sulog_emit_sucompat_pre(const char *filename_kernel, const char __user *filename_user, void ***argv)
 {
 	const char __user *const __user *argv_user = (const char __user *const __user *)*argv;
-	struct ksu_sulog_pending_event *pending_root_execve = ksu_sulog_capture_root_execve(filename_kernel, filename_user, argv_user, GFP_KERNEL);
-	ksu_sulog_emit_pending(pending_root_execve, 0, GFP_KERNEL);
+	ksu_sulog_emit_exec(KSU_SULOG_EVENT_ROOT_EXECVE, filename_kernel, filename_user, argv_user);
 }
 
 static noinline void do_ksu_sulog_emit_sucompat_post(const char *filename_kernel, const char __user *filename_user, void ***argv)
 {
 	const char __user *const __user *argv_user = (const char __user *const __user *)*argv;
-	struct ksu_sulog_pending_event *pending_sucompat = ksu_sulog_capture_sucompat(filename_kernel, filename_user, argv_user, GFP_KERNEL);
-	ksu_sulog_emit_pending(pending_sucompat, 0, GFP_KERNEL);
+	ksu_sulog_emit_exec(KSU_SULOG_EVENT_SUCOMPAT, filename_kernel, filename_user, argv_user);
 }
 
 #ifdef KSU_CAN_USE_JUMP_LABEL // see kernel_compat.h

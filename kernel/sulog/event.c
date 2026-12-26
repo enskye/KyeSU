@@ -6,17 +6,6 @@
 
 static struct ksu_event_queue sulog_queue;
 
-struct ksu_sulog_pending_event {
-	__u16 event_type;
-	void *payload;
-	__u32 payload_len;
-};
-
-struct ksu_sulog_identity {
-	__u32 uid;
-	__u32 euid;
-};
-
 static struct user_arg_ptr ksu_sulog_user_argv(const char __user *const __user *argv_user)
 {
 	struct user_arg_ptr argv;
@@ -66,15 +55,6 @@ static void ksu_sulog_fill_task_info(struct ksu_sulog_event *event, __u16 event_
 	event->uid = current_uid().val;
 	event->euid = current_euid().val;
 	get_task_comm(event->comm, current);
-}
-
-static void ksu_sulog_set_identity(struct ksu_sulog_event *event, const struct ksu_sulog_identity *identity)
-{
-	if (!identity)
-		return;
-
-	event->uid = identity->uid;
-	event->euid = identity->euid;
 }
 
 static __u32 ksu_sulog_copy_empty_string(char *dst)
@@ -162,41 +142,34 @@ static __u32 ksu_sulog_flatten_argv(const char __user *const __user *argv_user, 
 	return used + 1;
 }
 
-static struct ksu_sulog_pending_event *ksu_sulog_capture(__u16 event_type, const char *kernel_filename, const char __user *filename_user, const char __user *const __user *argv_user, gfp_t gfp)
+static noinline void ksu_sulog_emit_exec(__u16 event_type, const char *kernel_filename,
+		const char __user *filename_user, const char __user *const __user *argv_user)
 {
-	struct ksu_sulog_pending_event *pending = NULL;
 	struct ksu_sulog_event *event;
-	void *payload = NULL;
-	__u32 payload_len;
-	__u32 filename_len;
-	__u32 argv_len;
-	__u32 remaining;
-	char *filename_buf;
-	char *argv_buf;
-	if (!ksu_sulog_is_enabled())
-		return NULL;
+	__u32 payload_len, filename_len, argv_len, remaining;
+	char *filename_buf, *argv_buf;
 
-	pending = kzalloc(sizeof(*pending), gfp);
-	if (!pending)
+	if (!ksu_sulog_is_enabled())
+		return;
+
+	event = kzalloc(KSU_SULOG_MAX_PAYLOAD_LEN, GFP_KERNEL);
+	if (!event)
 		goto out_drop;
 
-	payload = kzalloc(KSU_SULOG_MAX_PAYLOAD_LEN, gfp);
-	if (!payload)
-		goto out_free_pending;
-
-	event = payload;
 	ksu_sulog_fill_task_info(event, event_type, 0);
 
 	remaining = KSU_SULOG_MAX_PAYLOAD_LEN - sizeof(*event);
-	filename_buf = (char *)payload + sizeof(*event);
+	filename_buf = (char *)(event + 1);
 	if (!kernel_filename) {
 		filename_len = ksu_sulog_copy_filename(filename_user, filename_buf, min(remaining, KSU_SULOG_MAX_FILENAME_LEN));
 		if (!filename_len)
 			goto out_free_payload;
 	} else {
-		filename_len = strscpy(filename_buf, kernel_filename, KSU_SULOG_MAX_FILENAME_LEN);
-		if (!filename_len || filename_len < 0)
-			goto out_free_payload;		
+		ssize_t copied = strscpy(filename_buf, kernel_filename, KSU_SULOG_MAX_FILENAME_LEN);
+
+		if (copied <= 0)
+			goto out_free_payload;
+		filename_len = copied;
 	}
 
 	remaining -= filename_len;
@@ -212,32 +185,14 @@ static struct ksu_sulog_pending_event *ksu_sulog_capture(__u16 event_type, const
 		check_add_overflow(payload_len, argv_len, &payload_len))
 		goto out_free_payload;
 
-	pending->event_type = event_type;
-	pending->payload = payload;
-	pending->payload_len = payload_len;
-	return pending;
+	ksu_event_queue_push(&sulog_queue, event_type, 0, event, payload_len, GFP_KERNEL);
+	kfree(event);
+	return;
 
 out_free_payload:
-	kfree(payload);
-out_free_pending:
-	kfree(pending);
+	kfree(event);
 out_drop:
 	ksu_event_queue_drop(&sulog_queue);
-	return NULL;
-}
-
-static struct ksu_sulog_pending_event *ksu_sulog_capture_grant_root(const struct ksu_sulog_identity *identity, gfp_t gfp)
-{
-	struct ksu_sulog_pending_event *pending;
-	struct ksu_sulog_event *event;
-
-	pending = ksu_sulog_capture(KSU_SULOG_EVENT_IOCTL_GRANT_ROOT, NULL, NULL, NULL, gfp);
-	if (!pending)
-		return NULL;
-
-	event = pending->payload;
-	ksu_sulog_set_identity(event, identity);
-	return pending;
 }
 
 int __init ksu_sulog_events_init(void)
@@ -251,50 +206,27 @@ void __exit ksu_sulog_events_exit(void)
 	ksu_event_queue_destroy(&sulog_queue);
 }
 
-static void ksu_sulog_free_pending(struct ksu_sulog_pending_event *pending)
+static noinline void ksu_sulog_queue_grant_root(int retval, __u32 uid, __u32 euid, gfp_t gfp)
 {
-	if (!pending)
-		return;
-	kfree(pending->payload);
-	kfree(pending);
-}
+	/* The wire format includes two empty NUL-terminated strings. */
+	struct {
+		struct ksu_sulog_event event;
+		char filename;
+		char argv;
+	} record = { 0 };
 
-struct ksu_sulog_pending_event *ksu_sulog_capture_root_execve(const char *filename_kernel, const char __user *filename_user, const char __user *const __user *argv_user, gfp_t gfp)
-{
-	return ksu_sulog_capture(KSU_SULOG_EVENT_ROOT_EXECVE, filename_kernel, filename_user, argv_user, gfp);
-}
-
-struct ksu_sulog_pending_event *ksu_sulog_capture_sucompat(const char *filename_kernel, const char __user *filename_user, const char __user *const __user *argv_user, gfp_t gfp)
-{
-	return ksu_sulog_capture(KSU_SULOG_EVENT_SUCOMPAT, filename_kernel, filename_user, argv_user, gfp);
-}
-
-void ksu_sulog_emit_pending(struct ksu_sulog_pending_event *pending, int retval, gfp_t gfp)
-{
-	struct ksu_sulog_event *event;
-
-	if (!pending)
-		return;
-
-	event = pending->payload;
-	event->retval = retval;
-	ksu_event_queue_push(&sulog_queue, pending->event_type, 0, pending->payload, pending->payload_len, gfp);
-	ksu_sulog_free_pending(pending);
+	ksu_sulog_fill_task_info(&record.event, KSU_SULOG_EVENT_IOCTL_GRANT_ROOT, retval);
+	record.event.uid = uid;
+	record.event.euid = euid;
+	record.event.filename_len = 1;
+	record.event.argv_len = 1;
+	ksu_event_queue_push(&sulog_queue, record.event.event_type, 0, &record, sizeof(record), gfp);
 }
 
 int ksu_sulog_emit_grant_root(int retval, __u32 uid, __u32 euid, gfp_t gfp)
 {
-	struct ksu_sulog_pending_event *pending;
-	struct ksu_sulog_identity identity = {
-		.uid = uid,
-		.euid = euid,
-	};
-
-	pending = ksu_sulog_capture_grant_root(&identity, gfp);
-	if (!pending)
-		return 0;
-
-	ksu_sulog_emit_pending(pending, retval, gfp);
+	if (ksu_sulog_is_enabled())
+		ksu_sulog_queue_grant_root(retval, uid, euid, gfp);
 	return 0;
 }
 
