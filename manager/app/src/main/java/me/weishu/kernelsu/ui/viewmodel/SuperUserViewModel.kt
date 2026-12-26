@@ -261,27 +261,33 @@ class SuperUserViewModel(
         updateSearchStatus(_uiState.value.searchStatus.copy(searchText = text))
     }
 
+    private fun AppInfo.matchesSearch(text: String): Boolean =
+        label.contains(text, ignoreCase = true) ||
+            displayIdentifier.contains(text, ignoreCase = true) ||
+            PinyinUtil.toPinyin(label).contains(text, ignoreCase = true)
+
     private fun filterSearchResults(groups: List<GroupedApps>, text: String): List<GroupedApps> {
         if (text.isEmpty()) return emptyList()
 
         return groups.mapNotNull { group ->
-            val matchedIdentifiers = group.apps.filter {
-                it.label.contains(text, true) ||
-                        it.displayIdentifier.contains(text, true) ||
-                        PinyinUtil.toPinyin(it.label).contains(text, true)
-            }.mapTo(linkedSetOf()) { it.displayIdentifier }
-
-            if (matchedIdentifiers.isEmpty()) {
-                null
-            } else {
-                val sortedApps = group.apps.sortedWith(
-                    compareByDescending { it.displayIdentifier in matchedIdentifiers }
-                )
-                group.copy(
-                    apps = sortedApps,
-                    matchedIdentifiers = matchedIdentifiers,
-                )
+            val single = group.apps.singleOrNull()
+            if (single != null) {
+                if (!single.matchesSearch(text)) return@mapNotNull null
+                return@mapNotNull group.copy(matchedIdentifiers = setOf(single.displayIdentifier))
             }
+
+            val matches = linkedSetOf<String>()
+            for (app in group.apps) {
+                if (app.matchesSearch(text)) matches.add(app.displayIdentifier)
+            }
+            if (matches.isEmpty()) return@mapNotNull null
+
+            // Keep the relative order within both parts of a shared UID group.
+            val ordered = if (matches.size == group.apps.size) group.apps else buildList(group.apps.size) {
+                group.apps.filterTo(this) { it.displayIdentifier in matches }
+                group.apps.filterNotTo(this) { it.displayIdentifier in matches }
+            }
+            group.copy(apps = ordered, matchedIdentifiers = matches)
         }
     }
 

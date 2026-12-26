@@ -97,6 +97,8 @@ class ModuleViewModel(
 
     // Serialize list snapshots, computation and publication across refresh, sorting and search.
     private val listMutex = Mutex()
+    // Guarded by listMutex. A refresh can deliberately preserve the old visual order.
+    private var sortedListLocale: Locale? = null
     private val updateChecks = mutableMapOf<String, ModuleUpdateCheckResult>()
 
     // Entries are invalidated when a changed module list is published.
@@ -209,14 +211,17 @@ class ModuleViewModel(
 
     private suspend fun applySearchText(text: String) = listMutex.withLock {
         val state = _uiState.value
-        val results = withContext(listDispatcher) { searchModules(state.modules, text, state) }
+        val results = withContext(listDispatcher) { searchModules(state, text) }
         appliedSearchText = text
         _uiState.update { it.withSearchResults(text, results) }
     }
 
-    private fun searchModules(modules: List<Module>, text: String, state: ModuleUiState): List<Module> {
-        val matches = filterModules(modules, text)
-        return if (matches.size > 1) matches.sortedWith(moduleComparator(state)) else matches
+    private fun searchModules(state: ModuleUiState, text: String): List<Module> {
+        val locale = Locale.getDefault()
+        if (sortedListLocale == locale) return filterModules(state.moduleList, text)
+
+        val matches = filterModules(state.modules, text)
+        return if (matches.size > 1) matches.sortedWith(moduleComparator(state, locale)) else matches
     }
 
     private suspend fun publishModuleList(modules: List<Module>? = null, resort: Boolean = true) = listMutex.withLock {
@@ -240,17 +245,19 @@ class ModuleViewModel(
         val newModules = modules ?: state.modules
         val searchText = appliedSearchText
         val shouldSort = sortChanged || resort || state.moduleList.isEmpty()
+        val locale = Locale.getDefault()
         val (orderedModules, searchResults) = withContext(listDispatcher) {
             val ordered = if (shouldSort) {
-                newModules.sortedWith(moduleComparator(preferences))
+                newModules.sortedWith(moduleComparator(preferences, locale))
             } else {
                 preserveModuleOrder(state.moduleList, newModules)
             }
             val matches = filterModules(ordered, searchText)
             ordered to if (shouldSort) matches else preserveModuleOrder(state.searchResults, matches)
         }
-        val updateInfo = if (modules != null && modules != state.modules) {
-            retainCurrentModuleUpdates(modules)
+        val modulesChanged = modules != null && modules != state.modules
+        val updateInfo = if (modulesChanged) {
+            retainCurrentModuleUpdates(newModules)
         } else {
             _uiState.value.updateInfo
         }
@@ -269,6 +276,7 @@ class ModuleViewModel(
             // Clearing the search while computing the list must leave the results empty.
             if (appliedSearchText == searchText) updated.withSearchResults(searchText, searchResults) else updated
         }
+        if (shouldSort) sortedListLocale = locale else if (modulesChanged) sortedListLocale = null
     }
 
     private fun preserveModuleOrder(previous: List<Module>, modules: List<Module>): List<Module> {
@@ -289,7 +297,7 @@ class ModuleViewModel(
         )
     }
 
-    private fun moduleComparator(state: ModuleUiState): Comparator<Module> {
+    private fun moduleComparator(state: ModuleUiState, locale: Locale): Comparator<Module> {
         return compareBy<Module>(
             {
                 val executable = it.hasWebUi || it.hasActionScript
@@ -308,7 +316,7 @@ class ModuleViewModel(
                 }
             },
             { if (state.sortActionFirst) !(it.hasWebUi || it.hasActionScript) else 0 },
-        ).thenBy(Collator.getInstance(Locale.getDefault())) { if (state.sortById) it.id else it.name }
+        ).thenBy(Collator.getInstance(locale)) { if (state.sortById) it.id else it.name }
     }
 
     private suspend fun loadModuleList(resort: Boolean): Boolean {
