@@ -1,5 +1,6 @@
 package me.weishu.kernelsu.ui.screen.superuser
 
+import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,7 +48,10 @@ fun SuperUserPager(
         viewModel.toggleShowOnlyPrimaryUserApps()
     }
     val onOpenProfile: (GroupedApps) -> Unit = { group ->
-        navigator.push(Route.AppProfile(group.uid))
+        // A popped profile may still be animating out when the same UID is opened again.
+        if (navigator.current() !is Route.AppProfile) {
+            navigator.push(Route.AppProfile(group.uid, SystemClock.elapsedRealtimeNanos()))
+        }
     }
     val actions = SuperUserActions(
         onRefresh = { viewModel.loadAppList(force = true) },

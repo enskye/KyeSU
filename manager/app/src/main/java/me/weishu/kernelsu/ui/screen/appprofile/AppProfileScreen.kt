@@ -13,9 +13,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.compose.dropUnlessResumed
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import me.weishu.kernelsu.Natives
 import me.weishu.kernelsu.R
 import me.weishu.kernelsu.ksuApp
@@ -30,7 +33,8 @@ import me.weishu.kernelsu.ui.viewmodel.SuperUserViewModel
 import me.weishu.kernelsu.ui.viewmodel.getTemplateInfoById
 
 @Composable
-fun AppProfileScreen(uid: Int) {
+fun AppProfileScreen(route: Route.AppProfile) {
+    val uid = route.uid
     val navigator = LocalNavigator.current
     val context = LocalContext.current
     val snackbarHost = remember { SnackbarHostState() }
@@ -45,7 +49,7 @@ fun AppProfileScreen(uid: Int) {
     val primaryAppInfo = appGroup?.primary
     if (primaryAppInfo == null) {
         LaunchedEffect(Unit) {
-            navigator.pop()
+            if (navigator.current() == route) navigator.pop()
         }
         return
     }
@@ -57,17 +61,20 @@ fun AppProfileScreen(uid: Int) {
             ?: ""
     }
 
-    val initialProfile = remember(uid, packageName, primaryAppInfo.special) {
-        Natives.getAppProfile(packageName, uid).let {
+    var profile by rememberSaveable(uid, packageName, primaryAppInfo.special) {
+        mutableStateOf(Natives.getAppProfile(packageName, uid).let {
             if (primaryAppInfo.special) it.copy(allowSu = false) else it
-        }.also {
-            if (it.allowSu && !primaryAppInfo.special) {
-                it.rules = getSepolicy(packageName)
-            }
-        }
+        })
     }
-    var profile by rememberSaveable(uid, packageName) {
-        mutableStateOf(initialProfile)
+    var rulesReady by rememberSaveable(uid, packageName, primaryAppInfo.special) {
+        mutableStateOf(!profile.allowSu)
+    }
+    LaunchedEffect(uid, packageName, primaryAppInfo.special) {
+        if (!rulesReady) {
+            val rules = withContext(Dispatchers.IO) { getSepolicy(packageName) }
+            profile = profile.copy(rules = rules)
+            rulesReady = true
+        }
     }
 
     val failToUpdateAppProfile = stringResource(R.string.failed_to_update_app_profile).format(primaryAppInfo.label)
@@ -89,7 +96,9 @@ fun AppProfileScreen(uid: Int) {
     )
 
     val actions = AppProfileActions(
-        onBack = dropUnlessResumed { navigator.pop() },
+        onBack = {
+            if (navigator.current() == route) navigator.pop()
+        },
         onLaunchApp = ::launchApp,
         onForceStopApp = ::forceStopApp,
         onRestartApp = ::restartApp,
@@ -102,9 +111,14 @@ fun AppProfileScreen(uid: Int) {
             navigator.push(Route.AppProfileTemplate)
         },
         onProfileChange = { updatedProfile ->
+            val waitingForRules = !rulesReady
             scope.launch {
+                // Preserve a tap during the initial read without saving an empty rule set.
+                if (waitingForRules) snapshotFlow { rulesReady }.first { it }
                 val profileToSave = if (primaryAppInfo.special) {
                     updatedProfile.copy(allowSu = false)
+                } else if (waitingForRules) {
+                    updatedProfile.copy(rules = profile.rules)
                 } else {
                     updatedProfile
                 }
@@ -136,5 +150,6 @@ fun AppProfileScreen(uid: Int) {
         state = state,
         actions = actions,
         snackBarHost = snackbarHost,
+        rulesReady = rulesReady,
     )
 }

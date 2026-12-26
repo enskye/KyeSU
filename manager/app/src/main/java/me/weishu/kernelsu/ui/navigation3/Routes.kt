@@ -64,7 +64,7 @@ sealed interface Route : NavKey, Parcelable {
 
     @Parcelize
     @Serializable
-    data class AppProfile(val uid: Int) : Route
+    data class AppProfile(val uid: Int, val visitId: Long) : Route
 
     @Parcelize
     @Serializable

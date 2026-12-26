@@ -18,7 +18,6 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
@@ -79,6 +78,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
@@ -133,7 +133,6 @@ import me.weishu.kernelsu.ui.theme.LocalEnableNavigationBadge
 import me.weishu.kernelsu.ui.theme.LocalModuleDescriptionMaxLines
 import me.weishu.kernelsu.ui.util.getSuperuserCount
 import me.weishu.kernelsu.ui.util.install
-import me.weishu.kernelsu.ui.util.rememberContentReady
 import me.weishu.kernelsu.ui.viewmodel.MainActivityViewModel
 import me.weishu.kernelsu.ui.viewmodel.MainPagerConfig
 import me.weishu.kernelsu.ui.viewmodel.ModuleViewModel
@@ -216,9 +215,9 @@ class MainActivity : ComponentActivity() {
                     var scriptRunBackEnabled by remember(scriptRunRoute) { mutableStateOf(true) }
                     val allowSwipeDismiss = uiState.enableSwipeDismiss && navigator.backStackSize() > 1 &&
                         (flashRoute == null || flashBackEnabled) && (scriptRunRoute == null || scriptRunBackEnabled)
-                    val motion = rememberBackMotion()
+                    val motion = rememberBackMotion(navigator)
                     val goBack = {
-                        motion.commit()
+                        motion.commit(navigator.current())
                         when (val top = navigator.current()) {
                             is Route.TemplateEditor -> {
                                 if (top.readOnly) navigator.pop() else navigator.setResult("template_edit", true)
@@ -248,15 +247,14 @@ class MainActivity : ComponentActivity() {
                             onBack = goBack,
                             transitionSpec = {
                                 slideInHorizontally(
-                                    animationSpec = motionScheme.defaultSpatialSpec(),
+                                    animationSpec = tween(200, easing = EmphasizedBack),
                                     initialOffsetX = { width -> width / 5 },
                                 ) togetherWith ExitTransition.None
                             },
                             popTransitionSpec = {
                                 if (motion.committed) backLayersOnly() else {
-                                    slideInHorizontally(motionScheme.defaultSpatialSpec()) { -it / 5 } togetherWith
-                                        (slideOutHorizontally(motionScheme.defaultSpatialSpec()) { it / 5 } +
-                                            fadeOut(motionScheme.fastEffectsSpec()))
+                                    slideInHorizontally(motionScheme.defaultEffectsSpec()) { -it / 5 } togetherWith
+                                        slideOutHorizontally(motionScheme.defaultEffectsSpec()) { it }
                                 }
                             },
                             predictivePopTransitionSpec = { backLayersOnly() },
@@ -269,7 +267,7 @@ class MainActivity : ComponentActivity() {
                                 entry<Route.ColorPalette> { ColorPaletteScreen() }
                                 entry<Route.AppProfileTemplate> { AppProfileTemplateScreen() }
                                 entry<Route.TemplateEditor> { key -> TemplateEditorScreen(key.template, key.readOnly) }
-                                entry<Route.AppProfile> { key -> AppProfileScreen(key.uid) }
+                                entry<Route.AppProfile> { key -> AppProfileScreen(key) }
                                 entry<Route.ModuleRepo> { key ->
                                     ModuleRepoScreen(moduleViewModel)
                                 }
@@ -429,12 +427,10 @@ fun MainScreen(
     CompositionLocalProvider(
         LocalMainPagerState provides mainPagerState
     ) {
-        val contentReady = rememberContentReady()
         val pagerContent = @Composable { bottomInnerPadding: Dp ->
             Box {
                 HorizontalPager(
                     state = mainPagerState.pagerState,
-                    beyondViewportPageCount = if (contentReady) 3 else 0,
                     overscrollEffect = null,
                     userScrollEnabled = userScrollEnabled,
                     pageNestedScrollConnection = if (pagerInterceptionMode == CrossAxisMode) {
@@ -449,10 +445,10 @@ fun MainScreen(
                     val isCurrentPage = page == settledPage
                     MainPagerPage(page, railAnimating) {
                         when (page) {
-                            0 -> if (contentReady || isCurrentPage) HomePager(navController, bottomInnerPadding, isCurrentPage)
-                            1 -> if (contentReady || isCurrentPage) SuperUserPager(navController, bottomInnerPadding, isCurrentPage)
-                            2 -> if (contentReady || isCurrentPage) ModulePager(bottomInnerPadding, isCurrentPage, moduleViewModel)
-                            3 -> if (contentReady || isCurrentPage) SettingPager(navController, bottomInnerPadding, isCurrentPage)
+                            0 -> HomePager(navController, bottomInnerPadding, isCurrentPage)
+                            1 -> SuperUserPager(navController, bottomInnerPadding, isCurrentPage)
+                            2 -> ModulePager(bottomInnerPadding, isCurrentPage, moduleViewModel)
+                            3 -> SettingPager(navController, bottomInnerPadding, isCurrentPage)
                         }
                     }
                 }
@@ -575,25 +571,38 @@ private val EmphasizedBack = android.view.animation.PathInterpolator(android.gra
 private fun backLayersOnly() = EnterTransition.None togetherWith ExitTransition.None
 
 private class BackMotion {
+    var source: Route? = null
+    var destination: Route? = null
     var event by mutableStateOf<NavigationEvent?>(null)
     var active by mutableStateOf(false)
     var originY = 0f
     var committed by mutableStateOf(false)
 
-    fun commit() {
-        committed = event != null
+    fun commit(current: Route?) {
+        committed = event != null && current === source
     }
 }
 
 @Composable
-private fun rememberBackMotion(): BackMotion {
+private fun rememberBackMotion(navigator: Navigator): BackMotion {
     val dispatcher = LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher
-    val motion = remember(dispatcher) { BackMotion() }
-    LaunchedEffect(dispatcher) {
+    val motion = remember(dispatcher, navigator) { BackMotion() }
+    LaunchedEffect(navigator.current()) {
+        val expected = if (motion.committed) motion.destination else motion.source
+        if (navigator.current() !== expected) {
+            motion.event = null
+            motion.committed = false
+            motion.source = null
+            motion.destination = null
+        }
+    }
+    LaunchedEffect(dispatcher, navigator) {
         dispatcher?.transitionState?.collect { state ->
             val event = (state as? NavigationEventTransitionState.InProgress)?.latestEvent
             if (event != null) {
                 if (!motion.active) {
+                    motion.source = navigator.current()
+                    motion.destination = navigator.backStack.getOrNull(navigator.backStack.lastIndex - 1)
                     motion.originY = event.touchY
                     motion.committed = false
                 }
@@ -608,66 +617,98 @@ private fun rememberBackMotion(): BackMotion {
 @Composable
 private fun rememberBackDecorator(motion: BackMotion, dark: Boolean): NavEntryDecorator<Route> = remember(motion, dark) {
     NavEntryDecorator { entry ->
-        val transition = LocalNavAnimatedContentScope.current.transition
-        val view = LocalView.current
-        val radius = view.rootWindowInsets?.getRoundedCorner(android.view.RoundedCorner.POSITION_TOP_LEFT)?.radius
-        // Opposite signs distinguish the revealed screen from the closing screen.
-        val phase by transition.animateFloat(
-            transitionSpec = { tween(if (motion.event == null) 300 else 450, easing = LinearEasing) },
-            label = "Back layer",
-        ) { state ->
-            when (state) {
-                EnterExitState.PreEnter -> -1f
-                EnterExitState.Visible -> 0f
-                EnterExitState.PostExit -> 1f
-            }
+        NavEntry(navEntry = entry) { route ->
+            BackLayer(route, motion, dark) { entry.Content() }
+        }.Content()
+    }
+}
+
+@Composable
+private fun BackLayer(route: Route, motion: BackMotion, dark: Boolean, content: @Composable () -> Unit) {
+    // NavDisplay can retain a popped visit while another profile opens. Retire
+    // it permanently so closing the second profile cannot reveal the first.
+    if (route is Route.AppProfile) {
+        val navigator = LocalNavigator.current
+        var retired by remember(route) { mutableStateOf(false) }
+        if (retired) return
+        if (navigator.current() is Route.AppProfile && route !in navigator.backStack) {
+            SideEffect { retired = true }
+            return
         }
-        val settled = transition.currentState == transition.targetState && !transition.isRunning
-        LaunchedEffect(settled, motion.active) {
-            if (!motion.active && settled && transition.currentState == EnterExitState.Visible) {
-                motion.event = null
-                motion.committed = false
-            }
+    }
+    val transition = LocalNavAnimatedContentScope.current.transition
+    val view = LocalView.current
+    val radius = view.rootWindowInsets?.getRoundedCorner(android.view.RoundedCorner.POSITION_TOP_LEFT)?.radius
+    // An interrupted push can return from PostExit instead of PreEnter.
+    val phase by transition.animateFloat(
+        transitionSpec = { tween(if (motion.event != null) 240 else 200, easing = LinearEasing) },
+        label = "Back layer",
+    ) { state ->
+        when (state) {
+            EnterExitState.PreEnter -> -1f
+            EnterExitState.Visible -> 0f
+            EnterExitState.PostExit -> 1f
         }
-        fun completion(clock: Float, release: Float): Float {
-            if (!motion.committed) return 0f
-            return ((clock - release) / (1f - release).coerceAtLeast(0.001f)).coerceIn(0f, 1f)
+    }
+    val settled = transition.currentState == transition.targetState && !transition.isRunning
+    LaunchedEffect(settled, motion.active) {
+        if (!motion.active && settled && transition.currentState == EnterExitState.Visible &&
+            route === (if (motion.committed) motion.destination else motion.source)) {
+            motion.event = null
+            motion.committed = false
+            motion.source = null
+            motion.destination = null
         }
-        Box(
-            Modifier.fillMaxSize().drawWithContent {
-                drawContent()
+    }
+    fun completion(clock: Float, release: Float): Float {
+        if (!motion.committed) return 0f
+        return ((clock - release) / (1f - release).coerceAtLeast(0.001f)).coerceIn(0f, 1f)
+    }
+    val fadeFraction = 0.2f
+    Box(
+        Modifier.fillMaxSize().layout { measurable, constraints ->
+            val child = measurable.measure(constraints)
+            layout(child.width, child.height) {
+                // Alpha alone leaves an invisible outgoing screen in the hit-test tree.
                 val event = motion.event
-                if (event != null && phase < 0f) {
-                    val finish = completion(1f + phase, event.progress.coerceIn(0f, 0.999f))
-                    drawRect(Color.Black, alpha = (if (dark) 0.8f else 0.2f) * (1f - finish))
-                }
-            }.graphicsLayer {
-                val event = motion.event ?: return@graphicsLayer
-                if (phase == 0f) return@graphicsLayer
-                val entering = phase < 0f
-                val clock = if (entering) 1f + phase else phase
-                val release = event.progress.coerceIn(0f, 0.999f)
-                val finish = completion(clock, release)
-                val remaining = 1f - EmphasizedBack.transform(finish)
-                val progress = GestureCurve.transform(if (motion.committed) release else clock)
-                val scale = 1f - 0.1f * progress * remaining
-                scaleX = scale
-                scaleY = scale
-                val margin = 8.dp.toPx()
-                val offset = 96.dp.toPx()
-                val shift = if (event.swipeEdge == NavigationEvent.EDGE_RIGHT) 0f
-                    else (size.width * 0.05f - margin) * progress
-                translationX = if (entering) -offset * remaining
-                    else shift + (size.width * 0.05f * progress + offset) * (1f - remaining)
-                val dy = ((event.touchY - motion.originY) * 2f / size.height.coerceAtLeast(1f)).coerceIn(-1f, 1f)
-                translationY = dy * (2f - abs(dy)) * (size.height * 0.05f * progress - margin)
-                    .coerceAtLeast(0f) * remaining
-                shape = RoundedCornerShape(radius?.toFloat() ?: 24.dp.toPx())
-                clip = true
-                if (!entering) alpha = (1f - finish * 5f).coerceAtLeast(0f)
+                val faded = event != null && route === motion.source && motion.committed &&
+                    completion(abs(phase), event.progress.coerceIn(0f, 0.999f)) >= fadeFraction
+                if (!faded) child.place(0, 0)
             }
-        ) {
-            entry.Content()
+        }.drawWithContent {
+            drawContent()
+            val event = motion.event
+            if (event != null && route === motion.destination && phase != 0f) {
+                val finish = completion(1f - abs(phase), event.progress.coerceIn(0f, 0.999f))
+                drawRect(Color.Black, alpha = (if (dark) 0.8f else 0.2f) * (1f - finish))
+            }
+        }.graphicsLayer {
+            val event = motion.event ?: return@graphicsLayer
+            if (phase == 0f) return@graphicsLayer
+            val entering = route === motion.destination
+            if (!entering && route !== motion.source) return@graphicsLayer
+            val clock = if (entering) 1f - abs(phase) else abs(phase)
+            val release = event.progress.coerceIn(0f, 0.999f)
+            val finish = completion(clock, release)
+            val remaining = 1f - EmphasizedBack.transform(finish)
+            val progress = GestureCurve.transform(if (motion.committed) release else clock)
+            val scale = 1f - 0.1f * progress * remaining
+            scaleX = scale
+            scaleY = scale
+            val margin = 8.dp.toPx()
+            val offset = 96.dp.toPx()
+            val shift = if (event.swipeEdge == NavigationEvent.EDGE_RIGHT) 0f
+                else (size.width * 0.05f - margin) * progress
+            translationX = if (entering) -offset * remaining
+                else shift + (size.width * 0.05f * progress + offset) * (1f - remaining)
+            val dy = ((event.touchY - motion.originY) * 2f / size.height.coerceAtLeast(1f)).coerceIn(-1f, 1f)
+            translationY = dy * (2f - abs(dy)) * (size.height * 0.05f * progress - margin)
+                .coerceAtLeast(0f) * remaining
+            shape = RoundedCornerShape(radius?.toFloat() ?: 24.dp.toPx())
+            clip = true
+            if (!entering) alpha = (1f - finish / fadeFraction).coerceAtLeast(0f)
         }
+    ) {
+        content()
     }
 }

@@ -83,6 +83,7 @@ fun AppProfileScreenMaterial(
     state: AppProfileUiState,
     actions: AppProfileActions,
     snackBarHost: SnackbarHostState,
+    rulesReady: Boolean,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
 
@@ -131,6 +132,7 @@ fun AppProfileScreenMaterial(
             appVersionName = if (state.isUidGroup) "" else (state.appGroup.primary.packageInfo.versionName ?: ""),
             appVersionCode = if (state.isUidGroup) 0L else state.appGroup.primary.packageInfo.longVersionCode,
             profile = state.profile,
+            rulesReady = rulesReady,
             isUidGroup = state.isUidGroup,
             isSpecialApp = state.appGroup.primary.special,
             affectedApps = state.appGroup.apps,
@@ -152,6 +154,7 @@ private fun AppProfileInner(
     appVersionName: String,
     appVersionCode: Long,
     profile: Natives.Profile,
+    rulesReady: Boolean = true,
     isUidGroup: Boolean = false,
     isSpecialApp: Boolean = false,
     affectedApps: List<SuperUserViewModel.AppInfo> = emptyList(),
@@ -170,7 +173,7 @@ private fun AppProfileInner(
     } else {
         Mode.Custom
     }
-    var rootMode by rememberSaveable(profile) {
+    var rootMode by rememberSaveable(initialRootMode, isRootGranted) {
         mutableStateOf(initialRootMode)
     }
     val nonRootMode = if (profile.nonRootUseDefault) Mode.Default else Mode.Custom
@@ -281,7 +284,7 @@ private fun AppProfileInner(
                         exit = shrinkVertically() + fadeOut()
                     ) {
                         RootProfileConfig(
-                            enabled = mode == Mode.Custom,
+                            enabled = rulesReady && mode == Mode.Custom,
                             profile = profile,
                             onProfileChange = onProfileChange
                         )
