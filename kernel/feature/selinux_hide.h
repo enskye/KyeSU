@@ -11,7 +11,7 @@
  *
  */
 
-// selinux_hide's list, hand-rolled hazard pointers via C11 atomics
+// selinux_hide's list, RCU-protected snapshots
 
 #ifndef __KSU_H_SELINUX_HIDE
 #define __KSU_H_SELINUX_HIDE
@@ -26,6 +26,7 @@ static int sepol_expected_argc(u32 cmd);
 // flex array
 struct ksu_hide_buf {
 	size_t len;
+	struct rcu_head rcu;
 	char data[];
 } __attribute__((aligned(sizeof(size_t))));
 
@@ -40,66 +41,19 @@ static struct ksu_hide_buf *ksu_hide_rule_list __read_mostly = nullptr;
 static DEFINE_MUTEX(selinux_hide_list_mutex);
 static atomic64_t ksu_hide_list_generation = ATOMIC64_INIT(0);
 
-static struct ksu_hide_buf *__percpu *ksu_selinux_hide_hazptr_slot __read_mostly = nullptr;
+// selinuxfs inode numbers, resolved at init; these defaults match the upstream
+// enum order used by the target kernels.
+static ino_t ksu_selinux_context_ino __read_mostly = 5;
+static ino_t ksu_selinux_access_ino __read_mostly = 6;
 
-static inline void ksu_selinux_hide_alloc_hazptr_slot(void)
-{
-	ksu_selinux_hide_hazptr_slot = alloc_percpu(struct ksu_hide_buf *);
-
-	// asshole assert nofail.
-	if (!ksu_selinux_hide_hazptr_slot) {
-		__builtin_trap();
-		__builtin_unreachable();
-	}
-
-	unsigned int cpu;
-	for_each_possible_cpu(cpu) {
-		struct ksu_hide_buf **slot = per_cpu_ptr(ksu_selinux_hide_hazptr_slot, cpu);
-		pr_info("selinux_hide: hazptr_slot: 0x%lx cpu: %u \n", (uintptr_t)slot, cpu );
-	}
-}
-
-// NOTE: can ret null on uninitialized state
-static inline struct ksu_hide_buf *ksu_selinux_hide_get_buf(struct ksu_hide_buf **g_buf)
-{
-	// reader has to pin its own slot
-	preempt_disable();
-	struct ksu_hide_buf **slot = this_cpu_ptr(ksu_selinux_hide_hazptr_slot);
-	struct ksu_hide_buf *buf;
-
-check_buf:
-	buf = __atomic_load_n(g_buf, __ATOMIC_ACQUIRE);
-	__atomic_store_n(slot, buf, __ATOMIC_RELEASE);
-
-	if (buf != __atomic_load_n(g_buf, __ATOMIC_ACQUIRE))
-		goto check_buf;
-
-	return buf;
-}
-
-static inline void ksu_selinux_hide_put_buf(struct ksu_hide_buf **unused)
-{
-	struct ksu_hide_buf **slot = this_cpu_ptr(ksu_selinux_hide_hazptr_slot);
-	__atomic_store_n(slot, NULL, __ATOMIC_RELEASE);
-	
-	preempt_enable();
-}
-
-static inline void ksu_selinux_hide_hazptr_free(struct ksu_hide_buf *old_ptr)
+// Readers walk the current snapshot under rcu_read_lock(); publishers swap the
+// pointer and retire the old snapshot through kfree_rcu().
+static inline void ksu_selinux_hide_free_buf(struct ksu_hide_buf *old_ptr)
 {
 	if (!old_ptr)
 		return;
 
-	// acquire it on ALL cpus!
-	// only free it once ALL slots say that their slot no longer contains old ptr
-	unsigned int cpu;
-	for_each_possible_cpu(cpu) {
-		struct ksu_hide_buf **slot = per_cpu_ptr(ksu_selinux_hide_hazptr_slot, cpu);
-		while (__atomic_load_n(slot, __ATOMIC_ACQUIRE) == old_ptr)
-			cpu_relax();
-	}
-
-	kfree(old_ptr);
+	kfree_rcu(old_ptr, rcu);
 }
 
 static noinline void ksu_add_shit_to_list(u32 cmd, const char *args[])
@@ -149,7 +103,7 @@ static noinline void ksu_add_shit_to_list(u32 cmd, const char *args[])
 		atomic64_inc_return(&ksu_hide_list_generation);
 		struct ksu_hide_buf *old_ptr = __atomic_exchange_n(&ksu_hide_type_list, new_ptr, __ATOMIC_ACQ_REL);
 		atomic64_inc_return(&ksu_hide_list_generation);
-		ksu_selinux_hide_hazptr_free(old_ptr);
+		ksu_selinux_hide_free_buf(old_ptr);
 
 		pr_info("selinux_hide: tracking type: %s\n", w_ptr);
 
@@ -207,7 +161,7 @@ static noinline void ksu_add_shit_to_list(u32 cmd, const char *args[])
 		atomic64_inc_return(&ksu_hide_list_generation);
 		struct ksu_hide_buf *old_ptr = __atomic_exchange_n(&ksu_hide_rule_list, new_ptr, __ATOMIC_ACQ_REL);
 		atomic64_inc_return(&ksu_hide_list_generation);
-		ksu_selinux_hide_hazptr_free(old_ptr);
+		ksu_selinux_hide_free_buf(old_ptr);
 
 		pr_info("selinux_hide: tracking rule: %s %s\n", w_ptr_src, w_ptr_tgt);
 
@@ -250,47 +204,48 @@ static bool ksu_should_destroy_context(char *str, size_t limit)
 		return false;
 
 	bool hidden = false;
+	const struct ksu_hide_buf *type_buf;
+	const struct ksu_hide_buf *rule_buf;
+	const char *str2;
 
-{ // scope++
-	struct ksu_hide_buf *type_buf __cleanup(ksu_selinux_hide_put_buf) = ksu_selinux_hide_get_buf(&ksu_hide_type_list);
-	if (unlikely(!type_buf))
-		goto check_rule;
+	rcu_read_lock();
 
-	size_t offset = 0;
-	while (type_buf->len > offset) {
-		const char *current_entry = type_buf->data + offset;
+	type_buf = rcu_dereference(ksu_hide_type_list);
+	if (likely(type_buf)) {
+		size_t offset = 0;
+		while (type_buf->len > offset) {
+			const char *current_entry = type_buf->data + offset;
 
-		// Walk the entire snapshot for both matching and nonmatching types.
-		hidden |= strnstr(str, current_entry, limit) != NULL;
+			// Walk the entire snapshot for both matching and nonmatching types.
+			hidden |= strnstr(str, current_entry, limit) != NULL;
 
-		offset = offset + strlen(current_entry) + 1;
+			offset = offset + strlen(current_entry) + 1;
+		}
 	}
-} // scope--
 
-check_rule:; // double strstr
-	const char *str2 = strnchr(str, limit, ' ');
-	if (!str2)
-		return hidden;
+	// double strstr
+	str2 = strnchr(str, limit, ' ');
+	rule_buf = str2 ? rcu_dereference(ksu_hide_rule_list) : NULL;
+	if (likely(rule_buf)) {
+		size_t offset = 0;
+		while (rule_buf->len > offset) {
+			const char *src_rule = rule_buf->data + offset;
+			size_t src_sz = strlen(src_rule) + 1;
 
-{ // scope++
-	struct ksu_hide_buf *rule_buf __cleanup(ksu_selinux_hide_put_buf) = ksu_selinux_hide_get_buf(&ksu_hide_rule_list);
-	if (unlikely(!rule_buf))
-		return hidden;
-	
-	size_t offset = 0;
-	while (rule_buf->len > offset) {
-		const char *src_rule = rule_buf->data + offset;
-		size_t src_sz = strlen(src_rule) + 1;
+			const char *tgt_rule = src_rule + src_sz;
+			size_t tgt_sz = strlen(tgt_rule) + 1;
+			bool src_hit = strnstr(str, src_rule, str2 - str) != NULL;
+			bool tgt_hit = strnstr(str2, tgt_rule, limit - (str2 - str)) != NULL;
 
-		const char *tgt_rule = src_rule + src_sz;
-		size_t tgt_sz = strlen(tgt_rule) + 1;
+			// Same whole-snapshot walk as above: a hidden pair must cost
+			// the same as a visible one.
+			hidden |= src_hit & tgt_hit;
 
-		if (strnstr(str, src_rule, str2 - str) && strnstr(str2, tgt_rule, limit - (str2 - str)))
-			return true;
-
-		offset = offset + src_sz + tgt_sz;
+			offset = offset + src_sz + tgt_sz;
+		}
 	}
-} // scope--
+
+	rcu_read_unlock();
 	return hidden;
 }
 

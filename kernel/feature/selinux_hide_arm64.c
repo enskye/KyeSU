@@ -120,24 +120,25 @@ static bool sh_reject_context_uncached(const char *context, size_t len, bool nor
 
 // A bounded per-CPU cache avoids repeating policy and hide-list searches for
 // common context queries. Policy replacement and list publication invalidate it.
-#define SH_CONTEXT_CACHE_BUCKETS 16
-
-struct sh_context_cache_key {
-	u32 len;
-	char context[124];
-};
+// The key is compared over len bytes only: a fixed 128 B key would add ~500 B
+// of hashing and comparing to every query.
+#define SH_CONTEXT_CACHE_BUCKETS 32
+#define SH_CONTEXT_CACHE_WAYS 2
+#define SH_CONTEXT_CACHE_KEY_MAX 124
 
 struct sh_context_cache_entry {
-	struct sh_context_cache_key key;
 	const struct selinux_policy *policy;
 	u64 generation;
 	u32 policy_seqno;
+	u32 hash;
+	u8 len;
 	bool valid;
 	bool reject;
+	char context[SH_CONTEXT_CACHE_KEY_MAX];
 };
 
 struct sh_context_cache_bucket {
-	struct sh_context_cache_entry entries[2];
+	struct sh_context_cache_entry entries[SH_CONTEXT_CACHE_WAYS];
 	unsigned int next;
 };
 
@@ -147,7 +148,7 @@ struct sh_context_cache {
 
 static DEFINE_PER_CPU(struct sh_context_cache, sh_context_cache);
 
-static bool sh_context_cache_lookup(const struct sh_context_cache_key *key,
+static bool sh_context_cache_lookup(const char *context, u8 len, u32 hash,
 				    unsigned int bucket_index,
 				    const struct selinux_policy *policy,
 				    u32 seqno, u64 generation, bool *reject)
@@ -160,7 +161,8 @@ static bool sh_context_cache_lookup(const struct sh_context_cache_key *key,
 
 	for (size_t i = 0; i < ARRAY_SIZE(bucket->entries); i++) {
 		const struct sh_context_cache_entry *entry = &bucket->entries[i];
-		bool same_key = !memcmp(&entry->key, key, sizeof(*key));
+		bool same_key = entry->len == len && entry->hash == hash &&
+				!memcmp(entry->context, context, len);
 		bool match = same_key & entry->valid & (entry->policy == policy) &
 			(entry->policy_seqno == seqno) & (entry->generation == generation);
 		if (match)
@@ -172,7 +174,7 @@ static bool sh_context_cache_lookup(const struct sh_context_cache_key *key,
 	return found;
 }
 
-static void sh_context_cache_store(const struct sh_context_cache_key *key,
+static void sh_context_cache_store(const char *context, u8 len, u32 hash,
 				   unsigned int bucket_index,
 				   const struct selinux_policy *policy,
 				   u32 seqno, u64 generation, bool reject)
@@ -183,31 +185,33 @@ static void sh_context_cache_store(const struct sh_context_cache_key *key,
 	struct sh_context_cache_bucket *bucket = &cache->buckets[bucket_index];
 	struct sh_context_cache_entry *entry = &bucket->entries[bucket->next];
 
-	entry->key = *key;
+	entry->valid = false;
+	entry->len = len;
+	entry->hash = hash;
+	if (len)
+		memcpy(entry->context, context, len);
 	entry->policy = policy;
 	entry->policy_seqno = seqno;
 	entry->generation = generation;
 	entry->reject = reject;
 	entry->valid = true;
-	bucket->next ^= 1;
+	bucket->next = (bucket->next + 1) & (SH_CONTEXT_CACHE_WAYS - 1);
 	local_irq_restore(flags);
 	put_cpu_ptr(&sh_context_cache);
 }
 
 static bool sh_reject_context(const char *context, size_t len, bool normalize_unknown)
 {
-	struct sh_context_cache_key key = { 0 };
-	if (!context || !normalize_unknown || len > sizeof(key.context))
+	if (!context || !normalize_unknown || len > SH_CONTEXT_CACHE_KEY_MAX)
 		return sh_reject_context_uncached(context, len, normalize_unknown);
 
 	u64 generation = atomic64_read_acquire(&ksu_hide_list_generation);
 	if (generation & 1)
 		return sh_reject_context_uncached(context, len, normalize_unknown);
 
-	key.len = len;
-	memcpy(key.context, context, len);
-	unsigned int bucket_index = jhash(&key, sizeof(key), 0) &
-		(SH_CONTEXT_CACHE_BUCKETS - 1);
+	u8 key_len = (u8)len;
+	u32 hash = jhash(context, key_len, 0);
+	unsigned int bucket_index = hash & (SH_CONTEXT_CACHE_BUCKETS - 1);
 	bool reject = false;
 
 	rcu_read_lock();
@@ -217,8 +221,8 @@ static bool sh_reject_context(const char *context, size_t len, bool normalize_un
 		return sh_reject_context_uncached(context, len, normalize_unknown);
 	}
 	u32 seqno = READ_ONCE(policy->latest_granting);
-	bool found = sh_context_cache_lookup(&key, bucket_index, policy,
-					    seqno, generation, &reject);
+	bool found = sh_context_cache_lookup(context, key_len, hash, bucket_index,
+					     policy, seqno, generation, &reject);
 	rcu_read_unlock();
 	if (found && atomic64_read_acquire(&ksu_hide_list_generation) == generation)
 		return reject;
@@ -230,7 +234,8 @@ static bool sh_reject_context(const char *context, size_t len, bool normalize_un
 	if (current_policy == policy && current_policy &&
 	    READ_ONCE(current_policy->latest_granting) == seqno &&
 	    atomic64_read_acquire(&ksu_hide_list_generation) == generation)
-		sh_context_cache_store(&key, bucket_index, policy, seqno, generation, reject);
+		sh_context_cache_store(context, key_len, hash, bucket_index, policy,
+				       seqno, generation, reject);
 	rcu_read_unlock();
 	return reject;
 }
@@ -274,8 +279,8 @@ static char *sh_simple_transaction_get(struct file *file, const char __user *buf
 	    !ksu_is_seccomp_enabled() || current_uid().val < 10000)
 		return data;
 
-#define SEL_CONTEXT 5
-#define SEL_ACCESS 6
+#define SEL_CONTEXT ksu_selinux_context_ino
+#define SEL_ACCESS ksu_selinux_access_ino
 	ino_t ino = file_inode(file)->i_ino;
 	if (ino == SEL_CONTEXT) {
 		size_t context_len = strnlen(data, size);
@@ -454,7 +459,13 @@ static __always_inline bool should_ret_einval(const char *scontext, u32 scontext
 	if (current_uid().val < 10000)
 		return false;
 
-	if (!sh_reject_context(scontext, scontext_len, normalize_unknown))
+	// The outer current-attribute hook may already have normalized the buffer.
+	bool normalized = normalize_unknown && scontext &&
+		scontext_len >= sizeof(SH_INVALID_CONTEXT) - 1 &&
+		!memcmp(scontext, SH_INVALID_CONTEXT, sizeof(SH_INVALID_CONTEXT) - 1) &&
+		(scontext_len == sizeof(SH_INVALID_CONTEXT) - 1 ||
+		 scontext[sizeof(SH_INVALID_CONTEXT) - 1] == '\0');
+	if (!normalized && !sh_reject_context(scontext, scontext_len, normalize_unknown))
 		return false;
 
 	if (IS_ENABLED(CONFIG_KSU_DEBUG))

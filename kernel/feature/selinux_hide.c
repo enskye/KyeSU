@@ -147,8 +147,8 @@ static __nocfi ssize_t ksu_selinux_transaction_write(struct file *file, const ch
 	if (current_uid().val < 10000)
 		goto skip_destroy;
 
-#define SEL_CONTEXT 5
-#define SEL_ACCESS 6
+#define SEL_CONTEXT ksu_selinux_context_ino
+#define SEL_ACCESS ksu_selinux_access_ino
 	ino_t ino = file_inode(file)->i_ino;
 	if (ino != SEL_CONTEXT && ino != SEL_ACCESS)
 		goto skip_destroy;
@@ -349,6 +349,26 @@ bail_out:
 	path_put(&path);
 }
 
+static void ksu_selinux_resolve_fs_inos(void)
+{
+	struct path path;
+
+	if (!kern_path("/sys/fs/selinux/context", LOOKUP_FOLLOW, &path)) {
+		if (path.dentry && d_inode(path.dentry))
+			ksu_selinux_context_ino = d_inode(path.dentry)->i_ino;
+		path_put(&path);
+	}
+
+	if (!kern_path("/sys/fs/selinux/access", LOOKUP_FOLLOW, &path)) {
+		if (path.dentry && d_inode(path.dentry))
+			ksu_selinux_access_ino = d_inode(path.dentry)->i_ino;
+		path_put(&path);
+	}
+
+	pr_info("selinux_hide: selinuxfs inos: context=%lu access=%lu\n",
+		(unsigned long)ksu_selinux_context_ino, (unsigned long)ksu_selinux_access_ino);
+}
+
 // init kthread
 static int ksu_selinux_hide_init_thread(void *data)
 {
@@ -390,6 +410,7 @@ try_again:
 	goto try_again;
 
 page_ok:
+	ksu_selinux_resolve_fs_inos();
 #if defined(KSU_HAS_ARM64_SELINUX_HIDE)
 	init_arm64_selinux_hide();
 #else
@@ -438,8 +459,6 @@ static const struct ksu_feature_handler selinux_hide_handler = {
 
 void __init ksu_selinux_hide_init()
 {
-	ksu_selinux_hide_alloc_hazptr_slot();
-
 	// we init this on a kthread
 	kthread_run(ksu_selinux_hide_init_thread, NULL, "kthread");
 
