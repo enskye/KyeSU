@@ -304,7 +304,8 @@ static __nocfi int ksu_sel_open_handle_status(struct inode *inode, struct file *
 
 	filp->private_data = ksu_fake_status_page;
 
-	pr_info("selinux_hide: sel_open_handle_status: served fake_page\n");
+	if (IS_ENABLED(CONFIG_KSU_DEBUG))
+		pr_info("selinux_hide: sel_open_handle_status: served fake_page\n");
 	return 0;
 
 orig_page:

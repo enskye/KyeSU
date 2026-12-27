@@ -35,14 +35,16 @@ static __always_inline void ksu_slow_avc_audit_inline(u32 *tsid)
 	if (unlikely(!ksu_selinux_hide_enabled))
 		return;
 
-	// won't happen. this is unreachable if so
-	//if (unlikely(!priv_app_sid))
-	//	return;
-
-	if (*tsid != cached_su_sid)
+	// an unresolved su SID must never match (0 == SECSID_NULL)
+	if (!cached_su_sid || *tsid != cached_su_sid)
 		return;
 
-	pr_info("selinux_hide: slow_avc_audit: replace tsid: %u with priv_app_sid: %u\n", *tsid, priv_app_sid);
+	// never rewrite to SECSID_NULL if priv_app SID resolution failed
+	if (unlikely(!priv_app_sid))
+		return;
+
+	if (IS_ENABLED(CONFIG_KSU_DEBUG))
+		pr_info("selinux_hide: slow_avc_audit: replace tsid: %u with priv_app_sid: %u\n", *tsid, priv_app_sid);
 	*tsid = priv_app_sid;
 }
 
@@ -169,13 +171,17 @@ static int slow_avc_audit_pre_handler(struct kprobe *p, struct pt_regs *regs)
 	return 0;
 }
 
-static void ksu_init_slow_avc_audit_hook(void) 
+static void ksu_init_slow_avc_audit_hook(void)
 {
 	int ret = ksu_selinux_get_sids();
-	if (ret)
-		pr_info("selinux_hide: sid grab fail?\n");
+	if (ret) {
+		pr_info("selinux_hide: sid grab fail: %d, skip slow_avc_audit hook\n", ret);
+		return;
+	}
 
 	slow_avc_audit_kp = init_kprobe("slow_avc_audit", slow_avc_audit_pre_handler);
+	if (!slow_avc_audit_kp)
+		pr_warn("selinux_hide: slow_avc_audit kprobe registration failed\n");
 }
 
 #else /* ! CONFIG_KPROBES */
@@ -185,16 +191,15 @@ void ksu_slow_avc_audit(u32 *tsid)
 	ksu_slow_avc_audit_inline(tsid);
 }
 
-static void ksu_init_slow_avc_audit_hook(void) 
+static void ksu_init_slow_avc_audit_hook(void)
 {
 	int ret = ksu_selinux_get_sids();
 	if (!ret)
 		return;
 
-	// doesnt really matter if this fails
-	// replacing 0 with soemthing is not a problem
-	// this is for the manual hook part so yeah
-	pr_info("selinux_hide: sid grab fail?\n");
+	// ksu_slow_avc_audit_inline refuses to rewrite without a target SID,
+	// so the manual hook (ksu_slow_avc_audit) is a no-op on failure.
+	pr_info("selinux_hide: sid grab fail: %d, slow_avc_audit rewrite disabled\n", ret);
 }
 #endif
 
