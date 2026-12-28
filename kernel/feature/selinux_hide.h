@@ -21,6 +21,23 @@
 void ksu_selinux_hide_init();
 void ksu_selinux_hide_exit();
 
+// enabled by default
+static bool ksu_selinux_hide_enabled __read_mostly = true;
+static struct page *ksu_fake_status_page __read_mostly = nullptr;
+
+static __always_inline bool ksu_selinux_hide_active(void)
+{
+	if (unlikely(!ksu_selinux_hide_enabled))
+		return false;
+
+	// only hook when seccomp is enabled
+	if (!ksu_is_seccomp_enabled())
+		return false;
+
+	// only appuid
+	return current_uid().val >= 10000;
+}
+
 static int sepol_expected_argc(u32 cmd);
 
 // flex array
@@ -56,6 +73,31 @@ static inline void ksu_selinux_hide_free_buf(struct ksu_hide_buf *old_ptr)
 	kfree_rcu(old_ptr, rcu);
 }
 
+static __always_inline void ksu_hide_publish_buf(struct ksu_hide_buf **list, struct ksu_hide_buf *new_ptr)
+{
+	atomic64_inc_return(&ksu_hide_list_generation);
+	struct ksu_hide_buf *old_ptr = __atomic_exchange_n(list, new_ptr, __ATOMIC_ACQ_REL);
+	atomic64_inc_return(&ksu_hide_list_generation);
+	ksu_selinux_hide_free_buf(old_ptr);
+}
+
+// Matches a stored ":token:" entry, including its terminating NUL.
+//
+// Same result as the former snprintf(tmp_buf, 64, ":%s:", token) followed by
+// strcmp(entry, tmp_buf), without the stack buffer: the formatted string was
+// capped at 63 characters, so longer tokens match the truncated prefix.
+static __always_inline bool ksu_hide_token_eq(const char *entry, const char *token)
+{
+	size_t token_len = strlen(token);
+
+	if (token_len > 61)
+		return entry[0] == ':' && !strncmp(entry + 1, token, 62) &&
+		       entry[63] == '\0';
+
+	return entry[0] == ':' && !strncmp(entry + 1, token, token_len) &&
+	       entry[token_len + 1] == ':' && entry[token_len + 2] == '\0';
+}
+
 static noinline void ksu_add_shit_to_list(u32 cmd, const char *args[])
 {
 	if (!args || !args[0])
@@ -78,10 +120,7 @@ static noinline void ksu_add_shit_to_list(u32 cmd, const char *args[])
 		while (ksu_hide_type_list->len > offset) {
 			const char *current_type = ksu_hide_type_list->data + offset;
 
-			char tmp_buf[64];
-			snprintf(tmp_buf, sizeof(tmp_buf), ":%s:", name);
-
-			if (!strcmp(current_type, tmp_buf))
+			if (ksu_hide_token_eq(current_type, name))
 				return;
 
 			offset = offset + strlen(current_type) + 1;
@@ -100,10 +139,7 @@ static noinline void ksu_add_shit_to_list(u32 cmd, const char *args[])
 		char *w_ptr = new_ptr->data + old_len;
 		sprintf(w_ptr, ":%s:", name);
 
-		atomic64_inc_return(&ksu_hide_list_generation);
-		struct ksu_hide_buf *old_ptr = __atomic_exchange_n(&ksu_hide_type_list, new_ptr, __ATOMIC_ACQ_REL);
-		atomic64_inc_return(&ksu_hide_list_generation);
-		ksu_selinux_hide_free_buf(old_ptr);
+		ksu_hide_publish_buf(&ksu_hide_type_list, new_ptr);
 
 		pr_info("selinux_hide: tracking type: %s\n", w_ptr);
 
@@ -132,11 +168,7 @@ static noinline void ksu_add_shit_to_list(u32 cmd, const char *args[])
 			const char *tgt_chk = src_chk + src_sz;
 			size_t tgt_sz = strlen(tgt_chk) + 1; // for \0
 
-			char src_buf[64], tgt_buf[64];
-			snprintf(src_buf, sizeof(src_buf), ":%s:", src);
-			snprintf(tgt_buf, sizeof(tgt_buf), ":%s:", tgt);
-
-			if (!strcmp(src_chk, src_buf) && !strcmp(tgt_chk, tgt_buf))
+			if (ksu_hide_token_eq(src_chk, src) && ksu_hide_token_eq(tgt_chk, tgt))
 				return;
 
 			offset = offset + src_sz + tgt_sz;
@@ -158,10 +190,7 @@ static noinline void ksu_add_shit_to_list(u32 cmd, const char *args[])
 		char *w_ptr_tgt = w_ptr_src + strlen(w_ptr_src) + 1;
 		sprintf(w_ptr_tgt, ":%s:", tgt);
 
-		atomic64_inc_return(&ksu_hide_list_generation);
-		struct ksu_hide_buf *old_ptr = __atomic_exchange_n(&ksu_hide_rule_list, new_ptr, __ATOMIC_ACQ_REL);
-		atomic64_inc_return(&ksu_hide_list_generation);
-		ksu_selinux_hide_free_buf(old_ptr);
+		ksu_hide_publish_buf(&ksu_hide_rule_list, new_ptr);
 
 		pr_info("selinux_hide: tracking rule: %s %s\n", w_ptr_src, w_ptr_tgt);
 
@@ -198,7 +227,7 @@ static char *ksu_selinux_access_contexts(char *buf, size_t *len)
 	return start;
 }
 
-static bool ksu_should_destroy_context(char *str, size_t limit)
+static bool ksu_should_destroy_context(const char *str, size_t limit)
 {
 	if (!str)
 		return false;

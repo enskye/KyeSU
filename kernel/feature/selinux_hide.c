@@ -30,21 +30,10 @@
  *
  */
 
-// enabled by default
-static bool ksu_selinux_hide_enabled __read_mostly = true;
-
 // selinux_setprocattr handler
 static __always_inline int ksu_hide_setprocattr_inline(const char *name, void *value, size_t size)
 {
-	if (unlikely(!ksu_selinux_hide_enabled))
-		return 0;
-
-	// only hook when seccomp is enabled
-	if (!ksu_is_seccomp_enabled())
-		return 0;
-
-	// only appuid
-	if (current_uid().val < 10000)
+	if (!ksu_selinux_hide_active())
 		return 0;
 
 	if (!size)
@@ -85,15 +74,7 @@ static __always_inline int ksu_hide_setprocattr_inline(const char *name, void *v
 
 static __always_inline int ksu_hide_setxattr_inline(const char *name, void *value, size_t size)
 {
-	if (unlikely(!ksu_selinux_hide_enabled))
-		return 0;
-
-	// only hook when seccomp is enabled
-	if (!ksu_is_seccomp_enabled())
-		return 0;
-
-	// only appuid
-	if (current_uid().val < 10000)
+	if (!ksu_selinux_hide_active())
 		return 0;
 
 	if (!size)
@@ -138,13 +119,7 @@ static __always_inline int ksu_hide_setxattr_inline(const char *name, void *valu
 static ssize_t (*selinux_transaction_write_fn)(struct file *file, const char __user *buf, size_t size, loff_t *pos) __read_mostly = nullptr;
 static __nocfi ssize_t ksu_selinux_transaction_write(struct file *file, const char __user *buf, size_t size, loff_t *pos)
 {
-	if (unlikely(!ksu_selinux_hide_enabled))
-		goto skip_destroy;
-
-	if (!ksu_is_seccomp_enabled())
-		goto skip_destroy;
-
-	if (current_uid().val < 10000)
+	if (!ksu_selinux_hide_active())
 		goto skip_destroy;
 
 #define SEL_CONTEXT ksu_selinux_context_ino
@@ -251,7 +226,6 @@ extern struct selinux_state selinux_state;
 #define ksu_selinux_kernel_status_page() selinux_kernel_status_page()
 #endif
 
-static struct page *ksu_fake_status_page __read_mostly = nullptr;
 static int ksu_prepare_fake_status_page()
 {
 	struct page *real_page = ksu_selinux_kernel_status_page();
@@ -289,13 +263,7 @@ static int ksu_prepare_fake_status_page()
 static int (*sel_open_handle_status_fn)(struct inode *inode, struct file *filp) __read_mostly = nullptr;
 static __nocfi int ksu_sel_open_handle_status(struct inode *inode, struct file *filp)
 {
-	if (unlikely(!ksu_selinux_hide_enabled))
-		goto orig_page;
-
-	if (!ksu_is_seccomp_enabled())
-		goto orig_page;
-
-	if (current_uid().val < 10000)
+	if (!ksu_selinux_hide_active())
 		goto orig_page;
 
 	assume(!!ksu_fake_status_page);
@@ -349,21 +317,23 @@ bail_out:
 	path_put(&path);
 }
 
-static void ksu_selinux_resolve_fs_inos(void)
+static void ksu_selinux_resolve_fs_ino(const char *name, ino_t *ino)
 {
 	struct path path;
 
-	if (!kern_path("/sys/fs/selinux/context", LOOKUP_FOLLOW, &path)) {
-		if (path.dentry && d_inode(path.dentry))
-			ksu_selinux_context_ino = d_inode(path.dentry)->i_ino;
-		path_put(&path);
-	}
+	if (kern_path(name, LOOKUP_FOLLOW, &path))
+		return;
 
-	if (!kern_path("/sys/fs/selinux/access", LOOKUP_FOLLOW, &path)) {
-		if (path.dentry && d_inode(path.dentry))
-			ksu_selinux_access_ino = d_inode(path.dentry)->i_ino;
-		path_put(&path);
-	}
+	if (path.dentry && d_inode(path.dentry))
+		*ino = d_inode(path.dentry)->i_ino;
+
+	path_put(&path);
+}
+
+static void ksu_selinux_resolve_fs_inos(void)
+{
+	ksu_selinux_resolve_fs_ino("/sys/fs/selinux/context", &ksu_selinux_context_ino);
+	ksu_selinux_resolve_fs_ino("/sys/fs/selinux/access", &ksu_selinux_access_ino);
 
 	pr_info("selinux_hide: selinuxfs inos: context=%lu access=%lu\n",
 		(unsigned long)ksu_selinux_context_ino, (unsigned long)ksu_selinux_access_ino);
@@ -428,26 +398,21 @@ page_ok:
 
 static int selinux_hide_feature_get(u64 *value)
 {
-	*value = ksu_selinux_hide_enabled ? 1 : 0;
+	*value = READ_ONCE(ksu_selinux_hide_enabled) ? 1 : 0;
 	return 0;
 }
 
 static int selinux_hide_feature_set(u64 value)
 {
 	bool enable = value != 0;
-	int ret = 0;
 
-	if (enable == ksu_selinux_hide_enabled)
+	if (enable == READ_ONCE(ksu_selinux_hide_enabled))
 		return 0;
 
 	pr_info("selinux_hide: set to %d\n", enable);
+	WRITE_ONCE(ksu_selinux_hide_enabled, enable);
 
-	if (enable)
-		ksu_selinux_hide_enabled = true;
-	else
-		ksu_selinux_hide_enabled = false;
-
-	return ret;
+	return 0;
 }
 
 static const struct ksu_feature_handler selinux_hide_handler = {

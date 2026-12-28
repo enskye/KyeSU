@@ -21,8 +21,6 @@ static void ksu_init_hook_sel_handle_status_ops_open(void);
 
 static void ksu_decide_inode_setxattr(bool sh_hooked);
 static void ksu_decide_setprocattr(bool sh_hooked);
-static bool ksu_selinux_hide_enabled __read_mostly;
-static struct page *ksu_fake_status_page __read_mostly;
 
 #if defined(CONFIG_ARM64) && defined(CONFIG_KALLSYMS)
 
@@ -39,13 +37,7 @@ __attribute__((used)) struct page *sh_selinux_kernel_status_page(struct selinux_
 __attribute__((used)) struct page *sh_selinux_kernel_status_page(void)
 #endif
 {
-	if (unlikely(!ksu_selinux_hide_enabled))
-		goto orig_page;
-
-	if (!ksu_is_seccomp_enabled())
-		goto orig_page;
-
-	if (current_uid().val < 10000)
+	if (!ksu_selinux_hide_active())
 		goto orig_page;
 
 	assume(!!ksu_fake_status_page);
@@ -113,7 +105,7 @@ static bool sh_reject_context_uncached(const char *context, size_t len, bool nor
 	bool unknown = normalize_unknown && sh_unknown_context_type(context, len);
 	const char *visible = unknown ? SH_INVALID_CONTEXT : context;
 	size_t visible_len = unknown ? sizeof(SH_INVALID_CONTEXT) - 1 : len;
-	bool hidden = ksu_should_destroy_context((char *)visible, visible_len);
+	bool hidden = ksu_should_destroy_context(visible, visible_len);
 
 	return unknown | hidden;
 }
@@ -275,8 +267,7 @@ static char *sh_simple_transaction_get(struct file *file, const char __user *buf
 {
 	char *data = simple_transaction_get(file, buf, size);
 
-	if (IS_ERR(data) || !ksu_selinux_hide_enabled ||
-	    !ksu_is_seccomp_enabled() || current_uid().val < 10000)
+	if (IS_ERR(data) || !ksu_selinux_hide_active())
 		return data;
 
 #define SEL_CONTEXT ksu_selinux_context_ino
@@ -342,11 +333,7 @@ static void sh_simple_transaction_set(struct file *file, size_t n)
 
 static inline void sh_swap_seqno(struct av_decision *avd)
 {
-	if (unlikely(!ksu_selinux_hide_enabled))
-		return;
-	if (!ksu_is_seccomp_enabled())
-		return;
-	if (current_uid().val < 10000)
+	if (!ksu_selinux_hide_active())
 		return;
 	if (!avd)
 		return;
@@ -450,13 +437,7 @@ hook_classic:
 static void *security_context_to_sid_core_fn __read_mostly = nullptr;
 static __always_inline bool should_ret_einval(const char *scontext, u32 scontext_len, bool normalize_unknown)
 {
-	if (unlikely(!ksu_selinux_hide_enabled))
-		return false;
-
-	if (!ksu_is_seccomp_enabled())
-		return false;
-
-	if (current_uid().val < 10000)
+	if (!ksu_selinux_hide_active())
 		return false;
 
 	// The outer current-attribute hook may already have normalized the buffer.
@@ -548,13 +529,15 @@ static inline int patch_branch_context_to_sid_inode_setxattr(void)
 {
 	uintptr_t target_callsite = kallsyms_lookup_retry("selinux_inode_setxattr");
 	uintptr_t symbol_addr = kallsyms_lookup_retry("security_context_to_sid_core");
+	int ret = -ENOENT;
+
 	if (!symbol_addr || !target_callsite)
 		goto noncore_xattr;
 
 	if (!security_context_to_sid_core_fn)
 		security_context_to_sid_core_fn = (void *)symbol_addr;
 
-	int ret = patch_arm64_branches_trampolined(target_callsite, symbol_addr, (uintptr_t)&sh_security_context_to_sid_core);
+	ret = patch_arm64_branches_trampolined(target_callsite, symbol_addr, (uintptr_t)&sh_security_context_to_sid_core);
 	pr_info("selinux_hide: hook_site: selinux_inode_setxattr->security_context_to_sid_core ret: %d \n", ret);
 	if (!ret)
 		goto success_xattr;
@@ -587,13 +570,15 @@ static inline int patch_branch_context_to_sid_procattr(void)
 	if (!target_callsite)
 		target_callsite = kallsyms_lookup_retry("selinux_setprocattr");
 	uintptr_t symbol_addr = kallsyms_lookup_retry("security_context_to_sid_core");
+	int ret = -ENOENT;
+
 	if (!symbol_addr || !target_callsite)
 		goto noncore_procattr;
 
 	if (!security_context_to_sid_core_fn)
 		security_context_to_sid_core_fn = (void *)symbol_addr;
 
-	int ret = patch_arm64_branches_trampolined(target_callsite, symbol_addr, (uintptr_t)&sh_security_context_to_sid_core);
+	ret = patch_arm64_branches_trampolined(target_callsite, symbol_addr, (uintptr_t)&sh_security_context_to_sid_core);
 	pr_info("selinux_hide: hook_site: selinux_setprocattr->security_context_to_sid_core ret: %d \n", ret);
 	if (!ret)
 		goto success_procattr;
