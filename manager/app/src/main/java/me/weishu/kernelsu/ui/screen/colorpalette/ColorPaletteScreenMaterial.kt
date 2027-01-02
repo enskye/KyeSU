@@ -77,6 +77,7 @@ import me.weishu.kernelsu.ui.component.material.SegmentedSwitchItem
 import me.weishu.kernelsu.ui.component.material.TonalCard
 import me.weishu.kernelsu.ui.component.material.TopBarBackButton
 import me.weishu.kernelsu.ui.component.material.ExpressiveTopAppBar
+import me.weishu.kernelsu.ui.component.material.withoutTop
 import me.weishu.kernelsu.ui.theme.ColorMode
 import me.weishu.kernelsu.ui.theme.PaletteStyle
 import me.weishu.kernelsu.ui.theme.keyColorOptions
@@ -117,9 +118,9 @@ fun ColorPaletteScreenMaterial(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
+                .padding(paddingValues.withoutTop())
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
-            contentPadding = PaddingValues(top = 16.dp),
+            contentPadding = PaddingValues(top = paddingValues.calculateTopPadding() + 16.dp),
             verticalArrangement = Arrangement.spacedBy(13.dp)
         ) {
             item {

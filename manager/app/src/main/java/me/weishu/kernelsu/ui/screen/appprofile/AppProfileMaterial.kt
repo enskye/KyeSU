@@ -1,5 +1,6 @@
 package me.weishu.kernelsu.ui.screen.appprofile
 
+import me.weishu.kernelsu.ui.component.material.GlassIconButton
 import me.weishu.kernelsu.ui.component.material.SymbolIcon
 import me.weishu.kernelsu.ui.component.material.RoundedSymbol
 import androidx.compose.animation.AnimatedVisibility
@@ -26,7 +27,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuPopup
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SelectableDropdownMenuItem
@@ -63,6 +63,7 @@ import me.weishu.kernelsu.ui.component.material.SegmentedSwitchItem
 import me.weishu.kernelsu.ui.component.material.SnackBarHost
 import me.weishu.kernelsu.ui.component.material.TopBarBackButton
 import me.weishu.kernelsu.ui.component.material.ExpressiveTopAppBar
+import me.weishu.kernelsu.ui.component.material.withoutTop
 import me.weishu.kernelsu.ui.component.profile.AppProfileConfig
 import me.weishu.kernelsu.ui.component.profile.RootProfileConfig
 import me.weishu.kernelsu.ui.component.profile.TemplateConfig
@@ -102,12 +103,12 @@ fun AppProfileScreenMaterial(
     ) { paddingValues ->
         AppProfileInner(
             modifier = Modifier
-                .padding(paddingValues)
+                .padding(paddingValues.withoutTop())
                 .fillMaxHeight()
                 .imePadding()
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
                 .verticalScroll(rememberScrollState())
-                .padding(top = 16.dp),
+                .padding(top = paddingValues.calculateTopPadding() + 16.dp),
             packageName = if (state.isUidGroup) {
                 ""
             } else {
@@ -351,7 +352,7 @@ private fun TopBar(
             if (!isUidGroup && showActions) {
                 var showDropdown by remember { mutableStateOf(false) }
 
-                IconButton(
+                GlassIconButton(
                     onClick = { showDropdown = true },
                 ) {
                     SymbolIcon(

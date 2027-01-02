@@ -1,7 +1,9 @@
 package me.weishu.kernelsu.ui.screen.executemoduleaction
 
+import me.weishu.kernelsu.ui.component.material.GlassIconButton
 import me.weishu.kernelsu.ui.component.material.SymbolIcon
 import me.weishu.kernelsu.ui.component.material.RoundedSymbol
+import androidx.compose.foundation.layout.PaddingValues
 import android.annotation.SuppressLint
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
@@ -26,7 +28,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallExtendedFloatingActionButton
 import androidx.compose.material3.SnackbarHostState
@@ -104,7 +105,7 @@ fun ExecuteModuleActionScreenMaterial(
                     TopBarBackButton(onClick = actions.onBack)
                 },
                 actions = {
-                    IconButton(onClick = actions.onSaveLog) {
+                    GlassIconButton(onClick = actions.onSaveLog) {
                         SymbolIcon(
                             symbol = RoundedSymbol.Save,
                             contentDescription = stringResource(R.string.save_log)
@@ -141,10 +142,10 @@ fun ExecuteModuleActionScreenMaterial(
                 .fillMaxSize()
                 .padding(
                     start = innerPadding.calculateStartPadding(layoutDirection),
-                    top = innerPadding.calculateTopPadding(),
                     end = innerPadding.calculateEndPadding(layoutDirection),
                 )
                 .verticalScroll(scrollState)
+                .padding(top = innerPadding.calculateTopPadding())
         ) {
             LaunchedEffect(state.text) {
                 scrollState.animateScrollTo(scrollState.maxValue)

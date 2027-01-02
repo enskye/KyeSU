@@ -1,5 +1,6 @@
 package me.weishu.kernelsu.ui.screen.modulerepo
 
+import me.weishu.kernelsu.ui.component.material.GlassIconButton
 import me.weishu.kernelsu.ui.component.material.SymbolIcon
 import me.weishu.kernelsu.ui.component.material.RoundedSymbol
 import android.annotation.SuppressLint
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -43,7 +45,6 @@ import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarDefaults
@@ -103,6 +104,7 @@ import me.weishu.kernelsu.ui.component.material.SegmentedListItem
 import me.weishu.kernelsu.ui.component.material.TonalCard
 import me.weishu.kernelsu.ui.component.material.TopBarBackButton
 import me.weishu.kernelsu.ui.component.material.ExpressiveTopAppBar
+import me.weishu.kernelsu.ui.component.material.withoutTop
 import me.weishu.kernelsu.ui.component.statustag.StatusTag
 import me.weishu.kernelsu.ui.screen.module.ExpandableDescriptionText
 import me.weishu.kernelsu.ui.screen.scriptrun.lastRunText
@@ -144,7 +146,7 @@ fun ModuleRepoScreenMaterial(
                 actions = {
                     var showSortMenu by remember { mutableStateOf(false) }
 
-                    IconButton(
+                    GlassIconButton(
                         onClick = { showSortMenu = true }
                     ) {
                         SymbolIcon(
@@ -257,7 +259,7 @@ fun ModuleRepoScreenMaterial(
             PullToRefreshBox(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding),
+                    .padding(innerPadding.withoutTop()),
                 isRefreshing = state.isRefreshing,
                 onRefresh = {
                     haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
@@ -267,13 +269,14 @@ fun ModuleRepoScreenMaterial(
                 state = pullToRefreshState,
                 indicator = {
                     PullToRefreshDefaults.LoadingIndicator(
-                        modifier = Modifier.align(Alignment.TopCenter),
+                        modifier = Modifier.align(Alignment.TopCenter).offset(y = innerPadding.calculateTopPadding()),
                         isRefreshing = state.isRefreshing,
                         state = pullToRefreshState,
                     )
                 },
             ) {
                 RepoModuleList(
+                    topPadding = innerPadding.calculateTopPadding(),
                     iconLoader = iconLoader,
                     modules = state.modules,
                     installedVersions = state.installedVersions,
@@ -346,6 +349,7 @@ private fun RepoModuleList(
     modifier: Modifier = Modifier,
     sections: SearchSections<RepoModule>? = null,
     stale: Boolean = false,
+    topPadding: Dp = 0.dp,
     bottomPadding: Dp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
     onModuleClick: (RepoModule) -> Unit,
 ) {
@@ -356,6 +360,7 @@ private fun RepoModuleList(
         contentPadding = PaddingValues(
             start = 16.dp,
             end = 16.dp,
+            top = topPadding,
             bottom = 16.dp + bottomPadding
         ),
     ) {
@@ -504,7 +509,7 @@ fun ModuleRepoDetailScreenMaterial(
                 },
                 actions = {
                     if (state.webUrl.isNotEmpty()) {
-                        IconButton(onClick = actions.onOpenWebUrl) {
+                        GlassIconButton(onClick = actions.onOpenWebUrl) {
                             SymbolIcon(
                                 symbol = RoundedSymbol.ChromeReaderMode,
                                 contentDescription = null,

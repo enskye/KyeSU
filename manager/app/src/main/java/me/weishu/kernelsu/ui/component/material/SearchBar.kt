@@ -5,12 +5,10 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.semantics.heading
-import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -55,12 +53,10 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp as lerpColor
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -76,11 +72,6 @@ import kotlinx.coroutines.launch
 import me.weishu.kernelsu.R
 import me.weishu.kernelsu.ui.component.SearchStatus
 
-fun PaddingValues.withoutFloatingSearchBar(height: Dp): PaddingValues = object : PaddingValues by this {
-    override fun calculateTopPadding() =
-        (this@withoutFloatingSearchBar.calculateTopPadding() - height).coerceAtLeast(0.dp)
-}
-
 @Composable
 fun SearchAppBar(
     title: @Composable () -> Unit,
@@ -92,7 +83,7 @@ fun SearchAppBar(
     navigationIcon: @Composable (() -> Unit)? = null,
     actions: @Composable (() -> Unit)? = null,
     scrollBehavior: TopAppBarScrollBehavior? = null,
-    onFloatingSearchBarHeightChanged: ((Dp) -> Unit)? = null,
+    floating: Boolean = false,
     @StringRes placeholder: Int = R.string.search_placeholder,
     belowSearchBar: @Composable () -> Unit = {},
     searchContent: @Composable BoxScope.(bottomPadding: Dp, closeSearch: () -> Unit) -> Unit = { _, _ -> }
@@ -104,7 +95,6 @@ fun SearchAppBar(
 
     val scope = rememberCoroutineScope()
     val searchBarState = rememberContainedSearchBarState()
-    val floating = onFloatingSearchBarHeightChanged != null
     val colorScheme = MaterialTheme.colorScheme
     val searchBarColor = if (floating) {
         val collapsedColor = lerpColor(colorScheme.surfaceBright, colorScheme.onSurface, 0.10f)
@@ -216,9 +206,7 @@ fun SearchAppBar(
     }
 
     Column(
-        modifier = Modifier.fillMaxWidth().background(
-            if (floating) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer,
-        ),
+        modifier = Modifier.fillMaxWidth(),
     ) {
         ExpressiveTopAppBar(
             title = title,
@@ -230,9 +218,6 @@ fun SearchAppBar(
 
         SearchBar(
             modifier = Modifier
-                .onSizeChanged { size ->
-                    onFloatingSearchBarHeightChanged?.invoke(with(scaledDensity) { size.height.toDp() })
-                }
                 .clipToBounds()
                 .then(searchBarScrollBehavior.searchBarScrollBehaviorModifier)
                 .fillMaxWidth()

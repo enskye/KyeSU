@@ -1,5 +1,6 @@
 package me.weishu.kernelsu.ui.screen.templateeditor
 
+import me.weishu.kernelsu.ui.component.material.GlassIconButton
 import me.weishu.kernelsu.ui.component.material.SymbolIcon
 import me.weishu.kernelsu.ui.component.material.RoundedSymbol
 import androidx.compose.foundation.layout.Column
@@ -16,8 +17,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -34,6 +34,7 @@ import me.weishu.kernelsu.ui.component.material.SegmentedColumn
 import me.weishu.kernelsu.ui.component.material.SegmentedTextField
 import me.weishu.kernelsu.ui.component.material.TopBarBackButton
 import me.weishu.kernelsu.ui.component.material.ExpressiveTopAppBar
+import me.weishu.kernelsu.ui.component.material.withoutTop
 import me.weishu.kernelsu.ui.component.profile.RootProfileConfig
 
 @Composable
@@ -65,11 +66,11 @@ fun TemplateEditorScreenMaterial(
     ) { innerPadding ->
         Column(
             modifier = Modifier
-                .padding(innerPadding)
-                .padding(top = 13.dp)
+                .padding(innerPadding.withoutTop())
                 .imePadding()
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
                 .verticalScroll(rememberScrollState())
+                .padding(top = innerPadding.calculateTopPadding() + 13.dp)
         ) {
             SegmentedColumn(
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 13.dp),
@@ -191,13 +192,19 @@ private fun TopBar(
         },
         actions = {
             if (readOnly) return@ExpressiveTopAppBar
-            FilledTonalIconButton(onClick = onSave) {
+            GlassIconButton(
+                shape = ButtonGroupDefaults.connectedLeadingButtonShape,
+                onClick = onSave,
+            ) {
                 SymbolIcon(
                     symbol = RoundedSymbol.Save,
                     contentDescription = stringResource(id = R.string.app_profile_template_save)
                 )
             }
-            IconButton(onClick = onDelete) {
+            GlassIconButton(
+                shape = ButtonGroupDefaults.connectedTrailingButtonShape,
+                onClick = onDelete,
+            ) {
                 SymbolIcon(
                     RoundedSymbol.DeleteForever,
                     contentDescription = stringResource(id = R.string.app_profile_template_delete)

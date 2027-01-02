@@ -1,5 +1,6 @@
 package me.weishu.kernelsu.ui.screen.sulog
 
+import me.weishu.kernelsu.ui.component.material.GlassIconButton
 import me.weishu.kernelsu.ui.component.material.SymbolIcon
 import me.weishu.kernelsu.ui.component.material.RoundedSymbol
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -26,12 +28,12 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CheckableDropdownMenuItem
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuPopup
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.MenuDefaults
@@ -73,6 +75,7 @@ import me.weishu.kernelsu.ui.component.material.SegmentedItem
 import me.weishu.kernelsu.ui.component.material.SegmentedListItem
 import me.weishu.kernelsu.ui.component.material.TonalCard
 import me.weishu.kernelsu.ui.component.material.TopBarBackButton
+import me.weishu.kernelsu.ui.component.material.withoutTop
 import me.weishu.kernelsu.ui.component.statustag.StatusTag
 import me.weishu.kernelsu.ui.util.SulogEntry
 import me.weishu.kernelsu.ui.util.SulogEventFilter
@@ -124,7 +127,10 @@ fun SulogScreenMaterial(
                     TopBarBackButton(onClick = actions.onBack)
                 },
                 actions = {
-                    IconButton(onClick = { showFilterMenu = true }) {
+                    GlassIconButton(
+                        shape = ButtonGroupDefaults.connectedLeadingButtonShape,
+                        onClick = { showFilterMenu = true },
+                    ) {
                         SymbolIcon(
                             symbol = RoundedSymbol.FilterList,
                             contentDescription = stringResource(R.string.sulog_filter_title),
@@ -156,7 +162,10 @@ fun SulogScreenMaterial(
                             }
                         }
                     }
-                    IconButton(onClick = actions.onCleanFile) {
+                    GlassIconButton(
+                        shape = ButtonGroupDefaults.connectedTrailingButtonShape,
+                        onClick = actions.onCleanFile,
+                    ) {
                         SymbolIcon(
                             symbol = RoundedSymbol.DeleteSweep,
                             contentDescription = stringResource(R.string.sulog_clean_title),
@@ -197,7 +206,7 @@ fun SulogScreenMaterial(
         PullToRefreshBox(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding.withoutTop()),
             isRefreshing = state.isLoading || state.isRefreshing,
             onRefresh = {
                 haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
@@ -206,7 +215,7 @@ fun SulogScreenMaterial(
             state = pullToRefreshState,
             indicator = {
                 PullToRefreshDefaults.LoadingIndicator(
-                    modifier = Modifier.align(Alignment.TopCenter),
+                    modifier = Modifier.align(Alignment.TopCenter).offset(y = innerPadding.calculateTopPadding()),
                     isRefreshing = state.isLoading || state.isRefreshing,
                     state = pullToRefreshState,
                 )
@@ -224,7 +233,7 @@ fun SulogScreenMaterial(
                     .fillMaxSize()
                     .nestedScroll(scrollBehavior.nestedScrollConnection)
                     .nestedScroll(searchBarScrollBehavior.nestedScrollConnection),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                contentPadding = PaddingValues(start = 16.dp, top = innerPadding.calculateTopPadding(), end = 16.dp, bottom = 8.dp),
             ) {
                 item {
                     SulogStatusSection(state, actions)

@@ -59,6 +59,7 @@ import me.weishu.kernelsu.ui.component.material.SegmentedTextField
 import me.weishu.kernelsu.ui.component.material.TonalCard
 import me.weishu.kernelsu.ui.component.material.TopBarBackButton
 import me.weishu.kernelsu.ui.component.material.ExpressiveTopAppBar
+import me.weishu.kernelsu.ui.component.material.withoutTop
 import me.weishu.kernelsu.ui.util.ShellHighlightColors
 import me.weishu.kernelsu.ui.util.rememberShellHighlight
 
@@ -111,12 +112,12 @@ internal fun ScriptRunScreenMaterial(
 
             else -> Column(
                 modifier = Modifier
-                    .padding(innerPadding)
+                    .padding(innerPadding.withoutTop())
                     .fillMaxSize()
                     .imePadding()
                     .nestedScroll(scrollBehavior.nestedScrollConnection)
                     .verticalScroll(rememberScrollState())
-                    .padding(top = 16.dp),
+                    .padding(top = innerPadding.calculateTopPadding() + 16.dp),
                 verticalArrangement = Arrangement.spacedBy(13.dp)
             ) {
                 ScriptInfo(state, prepared, actions)

@@ -38,6 +38,7 @@ import me.weishu.kernelsu.ui.component.material.SegmentedSwitchItem
 import me.weishu.kernelsu.ui.component.material.SendLogBottomSheet
 import me.weishu.kernelsu.ui.component.material.SnackBarHost
 import me.weishu.kernelsu.ui.component.material.ExpressiveTopAppBar
+import me.weishu.kernelsu.ui.component.material.withoutTop
 import me.weishu.kernelsu.ui.component.uninstalldialog.UninstallDialog
 
 /**
@@ -70,9 +71,9 @@ fun SettingPagerMaterial(
     ) { paddingValues ->
         Column(
             modifier = Modifier
-                .padding(paddingValues)
+                .padding(paddingValues.withoutTop())
                 .verticalScroll(rememberScrollState())
-                .padding(top = 16.dp)
+                .padding(top = paddingValues.calculateTopPadding() + 16.dp)
         ) {
             KsuIsValid {
                 SegmentedColumn(

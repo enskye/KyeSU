@@ -1,5 +1,6 @@
 package me.weishu.kernelsu.ui.screen.module
 
+import me.weishu.kernelsu.ui.component.material.GlassIconButton
 import me.weishu.kernelsu.ui.component.material.SymbolIcon
 import me.weishu.kernelsu.ui.component.material.RoundedSymbol
 import me.weishu.kernelsu.ui.component.material.ExpressiveBottomSheet
@@ -134,9 +135,9 @@ import me.weishu.kernelsu.ui.component.material.SearchAppBar
 import me.weishu.kernelsu.ui.component.material.SearchSections
 import me.weishu.kernelsu.ui.component.material.rememberExpressiveSheetState
 import me.weishu.kernelsu.ui.component.material.searchItems
-import me.weishu.kernelsu.ui.component.material.withoutFloatingSearchBar
 import me.weishu.kernelsu.ui.component.material.SnackBarHost
 import me.weishu.kernelsu.ui.component.material.TonalCard
+import me.weishu.kernelsu.ui.component.material.withoutTop
 import me.weishu.kernelsu.ui.component.statustag.StatusTag
 import me.weishu.kernelsu.ui.theme.LocalModuleDescriptionMaxLines
 import me.weishu.kernelsu.ui.util.getRootShell
@@ -160,7 +161,6 @@ fun ModulePagerMaterial(
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     val searchBarScrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
-    var floatingSearchBarHeight by remember { mutableStateOf(0.dp) }
 
     val pullToRefreshState = rememberPullToRefreshState()
 
@@ -317,14 +317,14 @@ fun ModulePagerMaterial(
             SearchAppBar(
                 title = { Text(stringResource(R.string.module)) },
                 searchBarScrollBehavior = searchBarScrollBehavior,
-                onFloatingSearchBarHeightChanged = { floatingSearchBarHeight = it },
+                floating = true,
                 placeholder = R.string.search_modules,
                 searchText = uiState.searchStatus.searchText,
                 onSearchTextChange = actions.onSearchTextChange,
                 onClearClick = actions.onClearSearch,
                 snackbarHostState = snackBarHost,
                 navigationIcon = {
-                    IconButton(
+                    GlassIconButton(
                         onClick = { actions.onOpenRepo() }
                     ) {
                         SymbolIcon(
@@ -335,7 +335,7 @@ fun ModulePagerMaterial(
                 },
                 actions = {
                     var showDropdown by remember { mutableStateOf(false) }
-                    IconButton(
+                    GlassIconButton(
                         onClick = { showDropdown = true }
                     ) {
                         SymbolIcon(
@@ -467,7 +467,7 @@ fun ModulePagerMaterial(
         PullToRefreshBox(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding.withoutFloatingSearchBar(floatingSearchBarHeight)),
+                .padding(innerPadding.withoutTop()),
             isRefreshing = uiState.isRefreshing,
             onRefresh = {
                 haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
@@ -477,7 +477,7 @@ fun ModulePagerMaterial(
             state = pullToRefreshState,
             indicator = {
                 PullToRefreshDefaults.LoadingIndicator(
-                    modifier = Modifier.align(Alignment.TopCenter).offset(y = floatingSearchBarHeight),
+                    modifier = Modifier.align(Alignment.TopCenter).offset(y = innerPadding.calculateTopPadding()),
                     isRefreshing = uiState.isRefreshing,
                     state = pullToRefreshState,
                 )
@@ -509,7 +509,7 @@ fun ModulePagerMaterial(
             ) { latestModuleList.value }
             ModuleList(
                 bottomInnerPadding = bottomInnerPadding + 56.dp + 16.dp,
-                topPadding = floatingSearchBarHeight,
+                topPadding = innerPadding.calculateTopPadding(),
                 // Let the bars expand before pull-to-refresh handles the remaining drag.
                 modifier = Modifier
                     .nestedScroll(scrollBehavior.nestedScrollConnection)

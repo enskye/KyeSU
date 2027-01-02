@@ -1,5 +1,6 @@
 package me.weishu.kernelsu.ui.screen.superuser
 
+import me.weishu.kernelsu.ui.component.material.GlassIconButton
 import me.weishu.kernelsu.ui.component.material.SymbolIcon
 import me.weishu.kernelsu.ui.component.material.RoundedSymbol
 import androidx.annotation.StringRes
@@ -29,11 +30,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.CheckableDropdownMenuItem
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme.colorScheme
@@ -74,9 +75,9 @@ import me.weishu.kernelsu.ui.component.material.ExpressiveScaffold
 import me.weishu.kernelsu.ui.component.material.SearchAppBar
 import me.weishu.kernelsu.ui.component.material.SearchSections
 import me.weishu.kernelsu.ui.component.material.searchItems
-import me.weishu.kernelsu.ui.component.material.withoutFloatingSearchBar
 import me.weishu.kernelsu.ui.component.material.SegmentedItem
 import me.weishu.kernelsu.ui.component.material.SegmentedListItem
+import me.weishu.kernelsu.ui.component.material.withoutTop
 import me.weishu.kernelsu.ui.component.statustag.StatusTag
 import me.weishu.kernelsu.ui.util.ownerNameForUid
 import me.weishu.kernelsu.ui.viewmodel.AppSortType
@@ -109,7 +110,6 @@ fun SuperUserPagerMaterial(
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     val searchBarScrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
-    var floatingSearchBarHeight by remember { mutableStateOf(0.dp) }
     val listState = rememberLazyListState()
     var category by rememberSaveable { mutableStateOf(AppCategory.All) }
     val orderedApps = remember(uiState.groupedApps, category) {
@@ -133,7 +133,7 @@ fun SuperUserPagerMaterial(
                 snackbarHostState = snackbarHostState,
                 title = { Text(stringResource(R.string.superuser)) },
                 searchBarScrollBehavior = searchBarScrollBehavior,
-                onFloatingSearchBarHeightChanged = { floatingSearchBarHeight = it },
+                floating = true,
                 placeholder = R.string.search_apps,
                 searchText = localSearchText,
                 onSearchTextChange = {
@@ -145,7 +145,7 @@ fun SuperUserPagerMaterial(
                     actions.onClearSearch()
                 },
                 navigationIcon = {
-                    IconButton(onClick = actions.onOpenSulog) {
+                    GlassIconButton(onClick = actions.onOpenSulog) {
                         SymbolIcon(
                             symbol = RoundedSymbol.Article,
                             contentDescription = stringResource(R.string.settings_sulog)
@@ -155,7 +155,10 @@ fun SuperUserPagerMaterial(
                 actions = {
                     var showSortMenu by remember { mutableStateOf(false) }
 
-                    IconButton(onClick = { showSortMenu = true }) {
+                    GlassIconButton(
+                        shape = ButtonGroupDefaults.connectedLeadingButtonShape,
+                        onClick = { showSortMenu = true },
+                    ) {
                         SymbolIcon(
                             symbol = RoundedSymbol.Sort,
                             contentDescription = stringResource(R.string.menu_sort)
@@ -227,7 +230,10 @@ fun SuperUserPagerMaterial(
 
                     var showDropdown by remember { mutableStateOf(false) }
 
-                    IconButton(onClick = { showDropdown = true }) {
+                    GlassIconButton(
+                        shape = ButtonGroupDefaults.connectedTrailingButtonShape,
+                        onClick = { showDropdown = true },
+                    ) {
                         SymbolIcon(
                             symbol = RoundedSymbol.MoreVert,
                             contentDescription = stringResource(id = R.string.settings)
@@ -346,7 +352,7 @@ fun SuperUserPagerMaterial(
         PullToRefreshBox(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding.withoutFloatingSearchBar(floatingSearchBarHeight)),
+                .padding(innerPadding.withoutTop()),
             isRefreshing = uiState.isRefreshing,
             onRefresh = {
                 haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
@@ -356,7 +362,7 @@ fun SuperUserPagerMaterial(
             state = pullToRefreshState,
             indicator = {
                 PullToRefreshDefaults.LoadingIndicator(
-                    modifier = Modifier.align(Alignment.TopCenter).offset(y = floatingSearchBarHeight),
+                    modifier = Modifier.align(Alignment.TopCenter).offset(y = innerPadding.calculateTopPadding()),
                     isRefreshing = uiState.isRefreshing,
                     state = pullToRefreshState,
                 )
@@ -387,7 +393,7 @@ fun SuperUserPagerMaterial(
                 contentPadding = PaddingValues(
                     start = 16.dp,
                     end = 16.dp,
-                    top = floatingSearchBarHeight,
+                    top = innerPadding.calculateTopPadding(),
                     bottom = 16.dp + bottomInnerPadding
                 ),
             ) {

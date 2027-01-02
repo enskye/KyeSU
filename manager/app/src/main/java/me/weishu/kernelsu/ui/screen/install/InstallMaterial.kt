@@ -43,6 +43,7 @@ import me.weishu.kernelsu.ui.component.material.SegmentedRadioItem
 import me.weishu.kernelsu.ui.component.material.SnackBarHost
 import me.weishu.kernelsu.ui.component.material.TopBarBackButton
 import me.weishu.kernelsu.ui.component.material.ExpressiveTopAppBar
+import me.weishu.kernelsu.ui.component.material.withoutTop
 import me.weishu.kernelsu.ui.util.LkmSelection
 
 /**
@@ -69,11 +70,11 @@ internal fun InstallScreenMaterial(
     ) { innerPadding ->
         Column(
             modifier = Modifier
-                .padding(innerPadding)
+                .padding(innerPadding.withoutTop())
                 .fillMaxHeight()
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
                 .verticalScroll(rememberScrollState())
-                .padding(top = 16.dp),
+                .padding(top = innerPadding.calculateTopPadding() + 16.dp),
             verticalArrangement = Arrangement.spacedBy(13.dp)
         ) {
             SelectInstallMethod(
