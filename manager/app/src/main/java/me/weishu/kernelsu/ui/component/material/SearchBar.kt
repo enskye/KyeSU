@@ -28,10 +28,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ExpandedFullScreenContainedSearchBar
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -209,7 +206,7 @@ fun SearchAppBar(
                     if (isSearchExpanded && currentQuery.isNotEmpty()) {
                         IconButton(
                             onClick = { clearSearchText() },
-                            content = { Icon(Icons.Filled.Close, stringResource(R.string.search_clear)) }
+                            content = { SymbolIcon(RoundedSymbol.Close, stringResource(R.string.search_clear)) }
                         )
                     }
                 },

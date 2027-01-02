@@ -1,5 +1,7 @@
 package me.weishu.kernelsu.ui.screen.home
 
+import me.weishu.kernelsu.ui.component.material.SymbolIcon
+import me.weishu.kernelsu.ui.component.material.RoundedSymbol
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -23,22 +25,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.DeveloperBoard
-import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material.icons.filled.Fingerprint
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Smartphone
-import androidx.compose.material.icons.filled.Tag
-import androidx.compose.material.icons.filled.VolunteerActivism
-import androidx.compose.material.icons.rounded.Block
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -54,7 +42,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -233,9 +220,9 @@ private fun StatusCard(
         val contentColor = MaterialTheme.colorScheme.contentColorFor(containerColor)
 
         val statusIcon = when {
-            ksuActive -> Icons.Rounded.CheckCircle
-            notInstalled -> Icons.Rounded.Warning
-            else -> Icons.Rounded.Block
+            ksuActive -> RoundedSymbol.CheckCircle
+            notInstalled -> RoundedSymbol.Warning
+            else -> RoundedSymbol.Block
         }
         val statusTitle = when {
             ksuActive -> stringResource(R.string.home_working)
@@ -292,7 +279,7 @@ private fun StatusCard(
             ListItem(
                 modifier = Modifier,
                 leadingContent = {
-                    Icon(statusIcon, contentDescription = statusTitle)
+                    SymbolIcon(statusIcon, contentDescription = statusTitle)
                 },
                 trailingContent = statusTrailing,
                 overlineContent = null,
@@ -398,9 +385,9 @@ private fun SupportLinks(
                 headlineContent = { Text(stringResource(R.string.home_support_title)) },
                 supportingContent = { Text(stringResource(R.string.home_support_content)) },
                 leadingContent = {
-                    Icon(Icons.Filled.VolunteerActivism, stringResource(R.string.home_support_title))
+                    SymbolIcon(RoundedSymbol.VolunteerActivism, stringResource(R.string.home_support_title))
                 },
-                trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
+                trailingContent = { SymbolIcon(RoundedSymbol.KeyboardArrowRight, null) },
             )
         }
         item {
@@ -409,9 +396,9 @@ private fun SupportLinks(
                 headlineContent = { Text(stringResource(R.string.home_learn_kernelsu)) },
                 supportingContent = { Text(stringResource(R.string.home_click_to_learn_kernelsu)) },
                 leadingContent = {
-                    Icon(Icons.AutoMirrored.Filled.MenuBook, stringResource(R.string.home_learn_kernelsu))
+                    SymbolIcon(RoundedSymbol.MenuBook, stringResource(R.string.home_learn_kernelsu))
                 },
-                trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
+                trailingContent = { SymbolIcon(RoundedSymbol.KeyboardArrowRight, null) },
             )
         }
     }
@@ -424,7 +411,7 @@ private fun InfoCard(
 ) {
     @Composable
     fun InfoCardItem(
-        icon: ImageVector,
+        icon: RoundedSymbol,
         label: String,
         content: String,
         modifier: Modifier = Modifier,
@@ -432,7 +419,7 @@ private fun InfoCard(
         SegmentedListItem(
             modifier = modifier,
             headlineContent = { Text(text = label, style = MaterialTheme.typography.bodyLarge) },
-            leadingContent = { Icon(imageVector = icon, contentDescription = label) },
+            leadingContent = { SymbolIcon(symbol = icon, contentDescription = label) },
             supportingContent = {
                 Text(
                     text = content,
@@ -467,28 +454,28 @@ private fun InfoCard(
         ) {
             item {
                 InfoCardItem(
-                    icon = Icons.Filled.Tag,
+                    icon = RoundedSymbol.Tag,
                     label = stringResource(R.string.home_manager_version),
                     content = systemInfo.managerVersion,
                 )
             }
             item {
                 InfoCardItem(
-                    icon = Icons.Filled.DeveloperBoard,
+                    icon = RoundedSymbol.DeveloperBoard,
                     label = stringResource(R.string.home_kernel),
                     content = systemInfo.kernelVersion,
                 )
             }
             item {
                 InfoCardItem(
-                    icon = Icons.Filled.Smartphone,
+                    icon = RoundedSymbol.Smartphone,
                     label = stringResource(R.string.home_device_model),
                     content = systemInfo.deviceModel,
                 )
             }
             item {
                 InfoCardItem(
-                    icon = Icons.Filled.Fingerprint,
+                    icon = RoundedSymbol.Fingerprint,
                     label = stringResource(R.string.home_fingerprint),
                     content = systemInfo.fingerprint,
                 )
@@ -500,14 +487,14 @@ private fun InfoCard(
         ) {
             item {
                 InfoCardItem(
-                    icon = Icons.Filled.Security,
+                    icon = RoundedSymbol.Security,
                     label = stringResource(R.string.home_selinux_status),
                     content = selinuxDisplay,
                 )
             }
             item {
                 InfoCardItem(
-                    icon = Icons.Filled.FilterList,
+                    icon = RoundedSymbol.FilterList,
                     label = stringResource(R.string.home_seccomp_status),
                     content = seccompDisplay,
                 )

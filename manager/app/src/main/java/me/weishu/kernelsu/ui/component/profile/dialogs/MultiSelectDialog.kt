@@ -1,5 +1,7 @@
 package me.weishu.kernelsu.ui.component.profile.dialogs
 
+import me.weishu.kernelsu.ui.component.material.SymbolIcon
+import me.weishu.kernelsu.ui.component.material.RoundedSymbol
 import me.weishu.kernelsu.ui.component.material.ExpressiveBottomSheet
 import me.weishu.kernelsu.ui.component.material.dismissAction
 import androidx.compose.foundation.layout.Arrangement
@@ -9,10 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -83,7 +81,7 @@ fun <T> MultiSelectDialog(
                     }
                 }
                 IconButton(onClick = dismiss) {
-                    Icon(Icons.Filled.Close, contentDescription = null)
+                    SymbolIcon(RoundedSymbol.Close, contentDescription = null)
                 }
             }
 
@@ -91,11 +89,11 @@ fun <T> MultiSelectDialog(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
                 modifier = Modifier.fillMaxWidth(),
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                leadingIcon = { SymbolIcon(RoundedSymbol.Search, contentDescription = null) },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = { searchQuery = "" }) {
-                            Icon(Icons.Filled.Close, contentDescription = null)
+                            SymbolIcon(RoundedSymbol.Close, contentDescription = null)
                         }
                     }
                 },

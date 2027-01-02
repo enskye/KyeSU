@@ -1,5 +1,7 @@
 package me.weishu.kernelsu.ui.screen.modulerepo
 
+import me.weishu.kernelsu.ui.component.material.SymbolIcon
+import me.weishu.kernelsu.ui.component.material.RoundedSymbol
 import android.annotation.SuppressLint
 import android.content.Context
 import android.net.Uri
@@ -34,16 +36,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.automirrored.outlined.ChromeReaderMode
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.InstallMobile
-import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.Verified
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
@@ -51,7 +43,6 @@ import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -156,8 +147,8 @@ fun ModuleRepoScreenMaterial(
                     IconButton(
                         onClick = { showSortMenu = true }
                     ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.Sort,
+                        SymbolIcon(
+                            symbol = RoundedSymbol.Sort,
                             contentDescription = stringResource(R.string.menu_sort)
                         )
 
@@ -184,8 +175,8 @@ fun ModuleRepoScreenMaterial(
                                             count = sortOptions.size
                                         ),
                                         selectedLeadingIcon = {
-                                            Icon(
-                                                Icons.Filled.Check,
+                                            SymbolIcon(
+                                                RoundedSymbol.Check,
                                                 contentDescription = null,
                                                 modifier = Modifier.size(MenuDefaults.LeadingIconSize),
                                             )
@@ -459,8 +450,8 @@ private fun RepoModuleList(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.padding(start = 12.dp),
                             ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Star,
+                                SymbolIcon(
+                                    symbol = RoundedSymbol.Star,
                                     contentDescription = stringResource(R.string.module_repos_sort_stars),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(16.dp)
@@ -514,8 +505,8 @@ fun ModuleRepoDetailScreenMaterial(
                 actions = {
                     if (state.webUrl.isNotEmpty()) {
                         IconButton(onClick = actions.onOpenWebUrl) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Outlined.ChromeReaderMode,
+                            SymbolIcon(
+                                symbol = RoundedSymbol.ChromeReaderMode,
                                 contentDescription = null,
                             )
                         }
@@ -826,8 +817,8 @@ private fun ReleaseZipSegmentedItem(
                 )
                 if (release.immutable) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Outlined.Verified,
+                        SymbolIcon(
+                            symbol = RoundedSymbol.Verified,
                             contentDescription = null,
                             modifier = Modifier.size(14.dp),
                         )
@@ -855,7 +846,7 @@ private fun ReleaseZipSegmentedItem(
                                 modifier = Modifier.size(20.dp),
                             )
                         } else {
-                            Icon(Icons.Outlined.Download, null, Modifier.size(20.dp))
+                            SymbolIcon(RoundedSymbol.Download, null, Modifier.size(20.dp))
                         }
                     },
                     second = CardAction(
@@ -873,8 +864,8 @@ private fun ReleaseZipSegmentedItem(
                             }
                         },
                     ) {
-                        Icon(
-                            imageVector = if (isScript) Icons.Outlined.PlayArrow else Icons.Outlined.InstallMobile,
+                        SymbolIcon(
+                            symbol = if (isScript) RoundedSymbol.PlayArrow else RoundedSymbol.InstallMobile,
                             contentDescription = null,
                             modifier = Modifier.size(20.dp),
                         )
@@ -903,9 +894,9 @@ private fun InfoLinkItem(
                     onClick = { uriHandler.openUri(link) },
                     contentPadding = ButtonDefaults.TextButtonContentPadding
                 ) {
-                    Icon(
+                    SymbolIcon(
                         modifier = Modifier.size(20.dp),
-                        imageVector = Icons.Outlined.Link,
+                        symbol = RoundedSymbol.Link,
                         contentDescription = null
                     )
                 }

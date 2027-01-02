@@ -1,10 +1,8 @@
 package me.weishu.kernelsu.ui.component.profile
 
+import me.weishu.kernelsu.ui.component.material.SymbolIcon
+import me.weishu.kernelsu.ui.component.material.RoundedSymbol
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ReadMore
-import androidx.compose.material.icons.filled.Create
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -90,7 +88,7 @@ fun TemplateConfigMaterial(
                     trailingContent = {
                         if (noTemplates) {
                             IconButton(onClick = onManageTemplate) {
-                                Icon(Icons.Filled.Create, contentDescription = null)
+                                SymbolIcon(RoundedSymbol.Create, contentDescription = null)
                             }
                         }
                     },
@@ -105,7 +103,7 @@ fun TemplateConfigMaterial(
                 SegmentedListItem(
                     headlineContent = { Text(stringResource(R.string.app_profile_template_view)) },
                     trailingContent = {
-                        Icon(Icons.AutoMirrored.Filled.ReadMore, contentDescription = null)
+                        SymbolIcon(RoundedSymbol.ReadMore, contentDescription = null)
                     },
                     onClick = { onViewTemplate(template) }
                 )

@@ -1,5 +1,7 @@
 package me.weishu.kernelsu.ui.screen.flash
 
+import me.weishu.kernelsu.ui.component.material.SymbolIcon
+import me.weishu.kernelsu.ui.component.material.RoundedSymbol
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -20,12 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallExtendedFloatingActionButton
@@ -91,7 +88,7 @@ fun FlashScreenMaterial(
                 },
                 actions = {
                     IconButton(onClick = actions.onSaveLog) {
-                        Icon(Icons.Filled.Save, stringResource(R.string.save_log))
+                        SymbolIcon(RoundedSymbol.Save, stringResource(R.string.save_log))
                     }
                 }
             )
@@ -106,9 +103,9 @@ fun FlashScreenMaterial(
                         if (state.actionInProgress) {
                             CircularWavyProgressIndicator(modifier = Modifier.size(24.dp))
                         } else if (isRebootAction) {
-                            Icon(Icons.Filled.Refresh, null)
+                            SymbolIcon(RoundedSymbol.Refresh, null)
                         } else {
-                            Icon(Icons.Filled.Close, null)
+                            SymbolIcon(RoundedSymbol.Close, null)
                         }
                     },
                     text = {

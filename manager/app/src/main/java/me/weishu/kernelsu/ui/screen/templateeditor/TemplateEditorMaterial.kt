@@ -1,5 +1,7 @@
 package me.weishu.kernelsu.ui.screen.templateeditor
 
+import me.weishu.kernelsu.ui.component.material.SymbolIcon
+import me.weishu.kernelsu.ui.component.material.RoundedSymbol
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -14,11 +16,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DeleteForever
-import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -194,14 +192,14 @@ private fun TopBar(
         actions = {
             if (readOnly) return@ExpressiveTopAppBar
             FilledTonalIconButton(onClick = onSave) {
-                Icon(
-                    imageVector = Icons.Filled.Save,
+                SymbolIcon(
+                    symbol = RoundedSymbol.Save,
                     contentDescription = stringResource(id = R.string.app_profile_template_save)
                 )
             }
             IconButton(onClick = onDelete) {
-                Icon(
-                    Icons.Filled.DeleteForever,
+                SymbolIcon(
+                    RoundedSymbol.DeleteForever,
                     contentDescription = stringResource(id = R.string.app_profile_template_delete)
                 )
             }

@@ -1,5 +1,7 @@
 package me.weishu.kernelsu.ui.screen.appprofile
 
+import me.weishu.kernelsu.ui.component.material.SymbolIcon
+import me.weishu.kernelsu.ui.component.material.RoundedSymbol
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.expandVertically
@@ -21,15 +23,9 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.Android
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuPopup
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
@@ -233,7 +229,7 @@ private fun AppProfileInner(
                 }
                 if (!isSpecialApp) add {
                     SegmentedSwitchItem(
-                        icon = Icons.Filled.Security,
+                        icon = RoundedSymbol.Security,
                         title = stringResource(id = R.string.superuser),
                         checked = isRootGranted,
                         onCheckedChange = { onProfileChange(profile.copy(allowSu = it)) },
@@ -243,7 +239,7 @@ private fun AppProfileInner(
                     SegmentedListItem(
                         headlineContent = { Text(stringResource(R.string.profile)) },
                         supportingContent = { Text(mode.text, color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                        leadingContent = { Icon(Icons.Filled.AccountCircle, null) },
+                        leadingContent = { SymbolIcon(RoundedSymbol.AccountCircle, null) },
                     )
                 }
             }
@@ -358,8 +354,8 @@ private fun TopBar(
                 IconButton(
                     onClick = { showDropdown = true },
                 ) {
-                    Icon(
-                        imageVector = Icons.Filled.MoreVert,
+                    SymbolIcon(
+                        symbol = RoundedSymbol.MoreVert,
                         contentDescription = stringResource(id = R.string.settings)
                     )
                     DropdownMenuPopup(
@@ -445,7 +441,7 @@ private fun AppProfilePreview() {
     AppProfileInner(
         packageName = "icu.nullptr.test",
         appLabel = "Test",
-        appIcon = { Icon(Icons.Filled.Android, null) },
+        appIcon = { SymbolIcon(RoundedSymbol.Android, null) },
         appUid = 1,
         appVersionName = "v1.0.0",
         appVersionCode = 12345,

@@ -1,5 +1,7 @@
 package me.weishu.kernelsu.ui.screen.settings
 
+import me.weishu.kernelsu.ui.component.material.SymbolIcon
+import me.weishu.kernelsu.ui.component.material.RoundedSymbol
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -10,27 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Article
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.Rule
-import androidx.compose.material.icons.filled.Adb
-import androidx.compose.material.icons.filled.AdminPanelSettings
-import androidx.compose.material.icons.filled.BugReport
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.DeveloperMode
-import androidx.compose.material.icons.filled.DisplaySettings
-import androidx.compose.material.icons.filled.FlashOn
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.LayersClear
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.SystemUpdate
-import androidx.compose.material.icons.filled.SystemUpdateAlt
-import androidx.compose.material.icons.filled.VerifiedUser
-import androidx.compose.material3.Icon
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -100,7 +81,7 @@ fun SettingPagerMaterial(
                     content = listOf(
                         {
                             SegmentedSwitchItem(
-                                icon = Icons.Filled.SystemUpdate,
+                                icon = RoundedSymbol.SystemUpdate,
                                 title = stringResource(id = R.string.settings_check_update),
                                 summary = stringResource(id = R.string.settings_check_update_summary),
                                 checked = uiState.checkUpdate,
@@ -109,7 +90,7 @@ fun SettingPagerMaterial(
                         },
                         {
                             SegmentedSwitchItem(
-                                icon = Icons.Filled.SystemUpdateAlt,
+                                icon = RoundedSymbol.SystemUpdateAlt,
                                 title = stringResource(id = R.string.settings_module_check_update),
                                 summary = stringResource(id = R.string.settings_check_update_summary),
                                 checked = uiState.checkModuleUpdate,
@@ -129,10 +110,10 @@ fun SettingPagerMaterial(
                             onClick = actions.onOpenTheme,
                             headlineContent = { Text(stringResource(id = R.string.settings_theme)) },
                             supportingContent = { Text(stringResource(id = R.string.settings_theme_summary)) },
-                            leadingContent = { Icon(Icons.Filled.Palette, stringResource(id = R.string.settings_theme)) },
+                            leadingContent = { SymbolIcon(RoundedSymbol.Palette, stringResource(id = R.string.settings_theme)) },
                             trailingContent = {
-                                Icon(
-                                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                SymbolIcon(
+                                    RoundedSymbol.KeyboardArrowRight,
                                     null
                                 )
                             }
@@ -151,10 +132,10 @@ fun SettingPagerMaterial(
                             onClick = actions.onOpenProfileTemplate,
                             headlineContent = { Text(profileTemplate) },
                             supportingContent = { Text(stringResource(id = R.string.settings_profile_template_summary)) },
-                            leadingContent = { Icon(Icons.Filled.Description, profileTemplate) },
+                            leadingContent = { SymbolIcon(RoundedSymbol.Description, profileTemplate) },
                             trailingContent = {
-                                Icon(
-                                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                SymbolIcon(
+                                    RoundedSymbol.KeyboardArrowRight,
                                     null
                                 )
                             }
@@ -182,7 +163,7 @@ fun SettingPagerMaterial(
                                 else -> stringResource(id = R.string.settings_sucompat_summary)
                             }
                             SegmentedDropdownItem(
-                                icon = Icons.Filled.AdminPanelSettings,
+                                icon = RoundedSymbol.AdminPanelSettings,
                                 title = stringResource(id = R.string.settings_sucompat),
                                 summary = suSummary,
                                 items = suCompatModeItems,
@@ -199,7 +180,7 @@ fun SettingPagerMaterial(
                                 else -> stringResource(id = R.string.settings_kernel_umount_summary)
                             }
                             SegmentedSwitchItem(
-                                icon = Icons.Filled.LayersClear,
+                                icon = RoundedSymbol.LayersClear,
                                 title = stringResource(id = R.string.settings_kernel_umount),
                                 summary = umountSummary,
                                 enabled = uiState.kernelUmountStatus == "supported",
@@ -215,7 +196,7 @@ fun SettingPagerMaterial(
                                 else -> stringResource(id = R.string.settings_selinux_hide_summary)
                             }
                             SegmentedSwitchItem(
-                                icon = Icons.Filled.Security,
+                                icon = RoundedSymbol.Security,
                                 title = stringResource(id = R.string.settings_selinux_hide),
                                 summary = selinuxHideSummary,
                                 enabled = uiState.selinuxHideStatus == "supported",
@@ -231,7 +212,7 @@ fun SettingPagerMaterial(
                                 else -> stringResource(id = R.string.settings_sulog_summary)
                             }
                             SegmentedSwitchItem(
-                                icon = Icons.AutoMirrored.Filled.Article,
+                                icon = RoundedSymbol.Article,
                                 title = stringResource(id = R.string.settings_sulog),
                                 summary = sulogSummary,
                                 enabled = uiState.sulogStatus == "supported",
@@ -247,7 +228,7 @@ fun SettingPagerMaterial(
                                 else -> stringResource(id = R.string.settings_adb_root_summary)
                             }
                             SegmentedSwitchItem(
-                                icon = Icons.Filled.Adb,
+                                icon = RoundedSymbol.Adb,
                                 title = stringResource(id = R.string.settings_adb_root),
                                 summary = adbRootSummary,
                                 enabled = uiState.adbRootStatus == "supported",
@@ -263,7 +244,7 @@ fun SettingPagerMaterial(
                                 else -> stringResource(id = R.string.settings_shell_su_adb_only_summary)
                             }
                             SegmentedSwitchItem(
-                                icon = Icons.Filled.VerifiedUser,
+                                icon = RoundedSymbol.VerifiedUser,
                                 title = stringResource(id = R.string.settings_shell_su_adb_only),
                                 summary = shellSuAdbOnlySummary,
                                 enabled = uiState.shellSuAdbOnlyStatus == "supported",
@@ -273,7 +254,7 @@ fun SettingPagerMaterial(
                         },
                         {
                             SegmentedSwitchItem(
-                                icon = Icons.Filled.RestartAlt,
+                                icon = RoundedSymbol.RestartAlt,
                                 title = stringResource(id = R.string.settings_soft_reboot),
                                 summary = stringResource(id = R.string.settings_soft_reboot_summary),
                                 enabled = !uiState.isLateLoadMode,
@@ -290,7 +271,7 @@ fun SettingPagerMaterial(
                     content = listOf(
                         {
                             SegmentedSwitchItem(
-                                icon = Icons.AutoMirrored.Filled.Rule,
+                                icon = RoundedSymbol.Rule,
                                 title = stringResource(id = R.string.settings_umount_modules_default),
                                 summary = stringResource(id = R.string.settings_umount_modules_default_summary),
                                 checked = uiState.isDefaultUmountModules,
@@ -299,7 +280,7 @@ fun SettingPagerMaterial(
                         },
                         {
                             SegmentedSwitchItem(
-                                icon = Icons.Filled.DeveloperMode,
+                                icon = RoundedSymbol.DeveloperMode,
                                 title = stringResource(id = R.string.enable_web_debugging),
                                 summary = stringResource(id = R.string.enable_web_debugging_summary),
                                 checked = uiState.enableWebDebugging,
@@ -308,7 +289,7 @@ fun SettingPagerMaterial(
                         },
                         {
                             SegmentedSwitchItem(
-                                icon = Icons.Filled.FlashOn,
+                                icon = RoundedSymbol.FlashOn,
                                 title = stringResource(id = R.string.settings_auto_jailbreak),
                                 summary = stringResource(id = R.string.settings_auto_jailbreak_summary),
                                 enabled = uiState.isLateLoadMode,
@@ -331,7 +312,7 @@ fun SettingPagerMaterial(
                                 onClick = { showUninstallDialog.value = true },
                                 enabled = !uiState.isLateLoadMode,
                                 headlineContent = { Text(uninstall) },
-                                leadingContent = { Icon(Icons.Filled.Delete, uninstall) }
+                                leadingContent = { SymbolIcon(RoundedSymbol.Delete, uninstall) }
                             )
                         }
                     )
@@ -347,8 +328,8 @@ fun SettingPagerMaterial(
                             onClick = { showBottomSheet = true },
                             headlineContent = { Text(stringResource(id = R.string.send_log)) },
                             leadingContent = {
-                                Icon(
-                                    Icons.Filled.BugReport,
+                                SymbolIcon(
+                                    RoundedSymbol.BugReport,
                                     stringResource(id = R.string.send_log)
                                 )
                             },
@@ -359,8 +340,8 @@ fun SettingPagerMaterial(
                             onClick = actions.onOpenAbout,
                             headlineContent = { Text(stringResource(id = R.string.about)) },
                             leadingContent = {
-                                Icon(
-                                    Icons.Filled.Info,
+                                SymbolIcon(
+                                    RoundedSymbol.Info,
                                     stringResource(id = R.string.about)
                                 )
                             },

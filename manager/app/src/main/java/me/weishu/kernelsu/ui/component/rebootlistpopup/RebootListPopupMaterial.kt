@@ -1,10 +1,9 @@
 package me.weishu.kernelsu.ui.component.rebootlistpopup
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PowerSettingsNew
+import me.weishu.kernelsu.ui.component.material.SymbolIcon
+import me.weishu.kernelsu.ui.component.material.RoundedSymbol
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuPopup
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SelectableDropdownMenuItem
@@ -39,8 +38,8 @@ fun RebootListPopupMaterial() {
         val onReboot = rememberRebootAction()
 
         IconButton(onClick = { expanded = true }) {
-            Icon(
-                imageVector = Icons.Filled.PowerSettingsNew,
+            SymbolIcon(
+                symbol = RoundedSymbol.PowerSettingsNew,
                 contentDescription = stringResource(id = R.string.reboot)
             )
         }

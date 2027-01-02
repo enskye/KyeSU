@@ -1,5 +1,7 @@
 package me.weishu.kernelsu.ui.screen.executemoduleaction
 
+import me.weishu.kernelsu.ui.component.material.SymbolIcon
+import me.weishu.kernelsu.ui.component.material.RoundedSymbol
 import android.annotation.SuppressLint
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
@@ -22,12 +24,8 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallExtendedFloatingActionButton
@@ -107,8 +105,8 @@ fun ExecuteModuleActionScreenMaterial(
                 },
                 actions = {
                     IconButton(onClick = actions.onSaveLog) {
-                        Icon(
-                            imageVector = Icons.Filled.Save,
+                        SymbolIcon(
+                            symbol = RoundedSymbol.Save,
                             contentDescription = stringResource(R.string.save_log)
                         )
                     }
@@ -120,7 +118,7 @@ fun ExecuteModuleActionScreenMaterial(
                 SmallExtendedFloatingActionButton(
                     onClick = actions.onClose,
                     expanded = fabExpanded,
-                    icon = { Icon(Icons.Filled.Close, null) },
+                    icon = { SymbolIcon(RoundedSymbol.Close, null) },
                     text = { Text(stringResource(R.string.close)) },
                     modifier = Modifier.padding(
                         bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +

@@ -1,5 +1,7 @@
 package me.weishu.kernelsu.ui.screen.scriptrun
 
+import me.weishu.kernelsu.ui.component.material.SymbolIcon
+import me.weishu.kernelsu.ui.component.material.RoundedSymbol
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -22,12 +24,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -132,7 +130,7 @@ internal fun ScriptRunScreenMaterial(
                     enabled = state.canRun,
                     onClick = actions.onRun,
                 ) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                    SymbolIcon(RoundedSymbol.PlayArrow, contentDescription = null)
                     Text(stringResource(R.string.script_run), modifier = Modifier.padding(start = 8.dp))
                 }
                 Spacer(Modifier.height(16.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()))
@@ -269,8 +267,8 @@ private fun SourceSection(prepared: PreparedScript) {
                         null
                     },
                     trailingContent = {
-                        Icon(
-                            imageVector = Icons.Filled.ExpandMore,
+                        SymbolIcon(
+                            symbol = RoundedSymbol.ExpandMore,
                             contentDescription = stringResource(R.string.expand),
                             modifier = Modifier.graphicsLayer { rotationZ = rotation }
                         )

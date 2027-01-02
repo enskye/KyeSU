@@ -1,5 +1,7 @@
 package me.weishu.kernelsu.ui.screen.install
 
+import me.weishu.kernelsu.ui.component.material.SymbolIcon
+import me.weishu.kernelsu.ui.component.material.RoundedSymbol
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,15 +16,8 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.DriveFileMove
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -113,7 +108,7 @@ internal fun InstallScreenMaterial(
                                 "${stringResource(R.string.install_select_partition)} (${uiState.slotSuffix})"
                             },
                             onItemSelected = actions.onSelectPartition,
-                            icon = Icons.Filled.Edit
+                            icon = RoundedSymbol.Edit
                         )
                     }
                     if (uiState.canForceBackup) add {
@@ -127,8 +122,8 @@ internal fun InstallScreenMaterial(
                     add {
                         SegmentedListItem(
                             leadingContent = {
-                                Icon(
-                                    Icons.AutoMirrored.Filled.DriveFileMove,
+                                SymbolIcon(
+                                    RoundedSymbol.DriveFileMove,
                                     null
                                 )
                             },
@@ -146,13 +141,13 @@ internal fun InstallScreenMaterial(
                             trailingContent = {
                                 if (uiState.lkmSelection is LkmSelection.LkmUri) {
                                     IconButton(onClick = actions.onClearLkm) {
-                                        Icon(
-                                            Icons.Filled.Close,
+                                        SymbolIcon(
+                                            RoundedSymbol.Close,
                                             contentDescription = stringResource(android.R.string.cancel)
                                         )
                                     }
                                 } else {
-                                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
+                                    SymbolIcon(RoundedSymbol.KeyboardArrowRight, null)
                                 }
                             },
                             onClick = actions.onUploadLkm
@@ -172,8 +167,8 @@ internal fun InstallScreenMaterial(
                     SegmentedListItem(
                         headlineContent = { Text(stringResource(R.string.advanced_options)) },
                         trailingContent = {
-                            Icon(
-                                imageVector = Icons.Filled.ExpandMore,
+                            SymbolIcon(
+                                symbol = RoundedSymbol.ExpandMore,
                                 contentDescription = stringResource(R.string.expand),
                                 modifier = Modifier.graphicsLayer { rotationZ = rotationState }
                             )

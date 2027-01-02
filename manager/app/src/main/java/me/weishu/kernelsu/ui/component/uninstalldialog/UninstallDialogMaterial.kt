@@ -1,7 +1,7 @@
 package me.weishu.kernelsu.ui.component.uninstalldialog
 
+import me.weishu.kernelsu.ui.component.material.SymbolIcon
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -60,8 +60,8 @@ fun UninstallDialogMaterial(
                                 headlineContent = { Text(stringResource(type.title)) },
                                 supportingContent = { Text(stringResource(type.message)) },
                                 leadingContent = {
-                                    Icon(
-                                        imageVector = type.icon,
+                                    SymbolIcon(
+                                        symbol = type.icon,
                                         contentDescription = null
                                     )
                                 }

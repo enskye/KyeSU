@@ -17,10 +17,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
@@ -55,7 +52,6 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -389,7 +385,7 @@ fun SegmentedListItem(
 
 @Composable
 fun SegmentedSwitchItem(
-    icon: ImageVector? = null,
+    icon: RoundedSymbol? = null,
     title: String,
     summary: String? = null,
     colors: ListItemColors = defaultSegmentedColors(),
@@ -414,7 +410,7 @@ fun SegmentedSwitchItem(
         interactionSource = interactionSource,
         colors = colors,
         headlineContent = { Text(title) },
-        leadingContent = icon?.let { { Icon(it, title) } },
+        leadingContent = icon?.let { { SymbolIcon(it, title) } },
         trailingContent = {
             ExpressiveSwitch(
                 checked = checked,
@@ -430,7 +426,7 @@ fun SegmentedSwitchItem(
 
 @Composable
 fun SegmentedDropdownItem(
-    icon: ImageVector? = null,
+    icon: RoundedSymbol? = null,
     title: String,
     summary: String? = null,
     items: List<String>,
@@ -462,7 +458,7 @@ fun SegmentedDropdownItem(
             } else null,
             enabled = enabled,
             colors = colors,
-            leadingContent = icon?.let { { Icon(it, title) } },
+            leadingContent = icon?.let { { SymbolIcon(it, title) } },
             headlineContent = { Text(text = title) },
             supportingContent = summary?.let { { Text(it) } },
             trailingContent = {
@@ -492,8 +488,8 @@ fun SegmentedDropdownItem(
                     },
                     shapes = MenuDefaults.itemShape(index = index, count = items.size),
                     selectedLeadingIcon = {
-                        Icon(
-                            Icons.Filled.Check,
+                        SymbolIcon(
+                            RoundedSymbol.Check,
                             contentDescription = null,
                             modifier = Modifier.size(MenuDefaults.LeadingIconSize),
                         )

@@ -12,10 +12,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -125,8 +121,8 @@ fun ExpressiveSwitch(
         ) {
             CompositionLocalProvider(LocalContentColor provides icon) {
                 if (thumbContent != null) thumbContent() else if (hasIcon) {
-                    Icon(
-                        imageVector = if (fraction >= 0.5f) Icons.Filled.Check else Icons.Filled.Close,
+                    SymbolIcon(
+                        symbol = if (fraction >= 0.5f) RoundedSymbol.Check else RoundedSymbol.Close,
                         contentDescription = null,
                         modifier = Modifier.size(SwitchDefaults.IconSize),
                     )

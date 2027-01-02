@@ -1,5 +1,7 @@
 package me.weishu.kernelsu.ui.screen.sulog
 
+import me.weishu.kernelsu.ui.component.material.SymbolIcon
+import me.weishu.kernelsu.ui.component.material.RoundedSymbol
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,16 +26,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CheckableDropdownMenuItem
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuPopup
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.MaterialTheme.typography
@@ -128,8 +125,8 @@ fun SulogScreenMaterial(
                 },
                 actions = {
                     IconButton(onClick = { showFilterMenu = true }) {
-                        Icon(
-                            imageVector = Icons.Filled.FilterList,
+                        SymbolIcon(
+                            symbol = RoundedSymbol.FilterList,
                             contentDescription = stringResource(R.string.sulog_filter_title),
                         )
                     }
@@ -144,8 +141,8 @@ fun SulogScreenMaterial(
                                     text = { Text(sulogFilterLabel(filter)) },
                                     checked = filter in state.selectedFilters,
                                     checkedLeadingIcon = {
-                                        Icon(
-                                            Icons.Filled.Check,
+                                        SymbolIcon(
+                                            RoundedSymbol.Check,
                                             modifier = Modifier.size(MenuDefaults.LeadingIconSize),
                                             contentDescription = null,
                                         )
@@ -160,8 +157,8 @@ fun SulogScreenMaterial(
                         }
                     }
                     IconButton(onClick = actions.onCleanFile) {
-                        Icon(
-                            imageVector = Icons.Filled.DeleteSweep,
+                        SymbolIcon(
+                            symbol = RoundedSymbol.DeleteSweep,
                             contentDescription = stringResource(R.string.sulog_clean_title),
                         )
                     }

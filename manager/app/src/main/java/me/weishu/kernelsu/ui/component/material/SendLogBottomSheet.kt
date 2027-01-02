@@ -14,11 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -111,8 +107,8 @@ fun SendLogBottomSheet(
                             val current = LocalDateTime.now().format(formatter)
                             exportBugreportLauncher.launch("KernelSU_bugreport_${current}.tar.gz")
                         }) {
-                        Icon(
-                            Icons.Filled.Save,
+                        SymbolIcon(
+                            RoundedSymbol.Save,
                             contentDescription = stringResource(id = R.string.save_log),
                             modifier = Modifier.align(Alignment.CenterHorizontally)
                         )
@@ -156,8 +152,8 @@ fun SendLogBottomSheet(
                                 )
                             }
                         }) {
-                        Icon(
-                            Icons.Filled.Share,
+                        SymbolIcon(
+                            RoundedSymbol.Share,
                             contentDescription = stringResource(id = R.string.send_log),
                             modifier = Modifier.align(Alignment.CenterHorizontally)
                         )

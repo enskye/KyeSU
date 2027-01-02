@@ -1,5 +1,7 @@
 package me.weishu.kernelsu.ui.screen.colorpalette
 
+import me.weishu.kernelsu.ui.component.material.SymbolIcon
+import me.weishu.kernelsu.ui.component.material.RoundedSymbol
 import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -40,22 +42,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Brightness1
-import androidx.compose.material.icons.filled.Brightness3
-import androidx.compose.material.icons.filled.Brightness4
-import androidx.compose.material.icons.filled.Brightness7
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.rounded.AspectRatio
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.DesignServices
-import androidx.compose.material.icons.rounded.Pin
-import androidx.compose.material.icons.rounded.Style
-import androidx.compose.material.icons.rounded.Swipe
-import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
@@ -218,13 +205,13 @@ fun ColorPaletteScreenMaterial(
                                         else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                                     },
                                 ) {
-                                    Icon(
-                                        imageVector = when (modes.first()) {
-                                            ColorMode.SYSTEM -> Icons.Filled.Brightness4
-                                            ColorMode.LIGHT -> Icons.Filled.Brightness7
-                                            ColorMode.DARK -> Icons.Filled.Brightness3
-                                            ColorMode.DARK_AMOLED -> Icons.Filled.Brightness1
-                                            else -> Icons.Filled.Brightness4
+                                    SymbolIcon(
+                                        symbol = when (modes.first()) {
+                                            ColorMode.SYSTEM -> RoundedSymbol.Brightness4
+                                            ColorMode.LIGHT -> RoundedSymbol.Brightness7
+                                            ColorMode.DARK -> RoundedSymbol.Brightness3
+                                            ColorMode.DARK_AMOLED -> RoundedSymbol.Brightness1
+                                            else -> RoundedSymbol.Brightness4
                                         },
                                         contentDescription = label
                                     )
@@ -242,7 +229,7 @@ fun ColorPaletteScreenMaterial(
                         {
                             val styles = PaletteStyle.entries
                             SegmentedDropdownItem(
-                                icon = Icons.Rounded.Style,
+                                icon = RoundedSymbol.Style,
                                 title = stringResource(R.string.settings_color_style),
                                 items = styles.map { it.name },
                                 selectedIndex = styles.indexOf(colorStyle),
@@ -256,7 +243,7 @@ fun ColorPaletteScreenMaterial(
                             val specs = if (isCmf) listOf(ColorSpec.SpecVersion.SPEC_2026)
                             else ColorSpec.SpecVersion.entries.filter { it != ColorSpec.SpecVersion.SPEC_2026 }
                             SegmentedDropdownItem(
-                                icon = Icons.Rounded.DesignServices,
+                                icon = RoundedSymbol.DesignServices,
                                 title = stringResource(R.string.settings_color_spec),
                                 items = specs.map { it.name },
                                 selectedIndex = specs.indexOf(colorSpec).coerceAtLeast(0),
@@ -276,7 +263,7 @@ fun ColorPaletteScreenMaterial(
                     content = listOf(
                         {
                             SegmentedSwitchItem(
-                                icon = Icons.Rounded.Pin,
+                                icon = RoundedSymbol.Pin,
                                 title = stringResource(id = R.string.settings_navigation_badge),
                                 summary = stringResource(id = R.string.settings_navigation_badge_summary),
                                 checked = uiState.enableNavigationBadge,
@@ -294,7 +281,7 @@ fun ColorPaletteScreenMaterial(
                     content = listOf(
                         {
                             SegmentedSwitchItem(
-                                icon = Icons.Rounded.Swipe,
+                                icon = RoundedSymbol.Swipe,
                                 title = stringResource(id = R.string.settings_enable_swipe_dismiss),
                                 summary = stringResource(id = R.string.settings_enable_swipe_dismiss_summary),
                                 checked = uiState.enableSwipeDismiss,
@@ -303,7 +290,7 @@ fun ColorPaletteScreenMaterial(
                         },
                         {
                             SegmentedDropdownItem(
-                                icon = Icons.Rounded.ViewCarousel,
+                                icon = RoundedSymbol.ViewCarousel,
                                 title = stringResource(id = R.string.settings_pager_gesture_mode),
                                 items = listOf(
                                     stringResource(id = R.string.settings_pager_gesture_native),
@@ -332,8 +319,8 @@ fun ColorPaletteScreenMaterial(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                Icons.Rounded.AspectRatio,
+                            SymbolIcon(
+                                RoundedSymbol.AspectRatio,
                                 contentDescription = stringResource(id = R.string.settings_page_scale),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -385,8 +372,8 @@ fun ColorPaletteScreenMaterial(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                Icons.Rounded.Description,
+                            SymbolIcon(
+                                RoundedSymbol.Description,
                                 contentDescription = stringResource(id = R.string.settings_module_description_max_lines),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -528,7 +515,7 @@ private fun ThemePreviewCard(
                             verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Icon(Icons.Filled.Home, null, tint = colorScheme.primary)
+                            SymbolIcon(RoundedSymbol.Home, null, tint = colorScheme.primary)
                         }
                     }
                     Column(modifier = Modifier.weight(1f)) { content() }
@@ -550,7 +537,7 @@ private fun ThemePreviewCard(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(Icons.Filled.Home, null, tint = colorScheme.primary)
+                                SymbolIcon(RoundedSymbol.Home, null, tint = colorScheme.primary)
                             }
                         }
                     }
@@ -629,8 +616,8 @@ private fun ColorButtonMaterial(
                                 .clip(CircleShape)
                                 .background(colorScheme.primary, CircleShape)
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Check,
+                            SymbolIcon(
+                                symbol = RoundedSymbol.Check,
                                 contentDescription = null,
                                 tint = colorScheme.onPrimary,
                                 modifier = Modifier

@@ -1,5 +1,7 @@
 package me.weishu.kernelsu.ui.screen.template
 
+import me.weishu.kernelsu.ui.component.material.SymbolIcon
+import me.weishu.kernelsu.ui.component.material.RoundedSymbol
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -21,14 +23,10 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuPopup
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -129,7 +127,7 @@ fun AppProfileTemplateScreenMaterial(
             SmallExtendedFloatingActionButton(
                 expanded = fabExpanded,
                 onClick = actions.onCreateTemplate,
-                icon = { Icon(Icons.Filled.Add, null) },
+                icon = { SymbolIcon(RoundedSymbol.Add, null) },
                 text = { Text(stringResource(id = R.string.app_profile_template_create)) },
                 modifier = Modifier.padding(
                     bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
@@ -280,8 +278,8 @@ private fun TopBar(
             IconButton(
                 onClick = { showDropdown = true }
             ) {
-                Icon(
-                    imageVector = Icons.Filled.ContentCopy,
+                SymbolIcon(
+                    symbol = RoundedSymbol.ContentCopy,
                     contentDescription = stringResource(id = R.string.app_profile_import_export)
                 )
                 DropdownMenuPopup(

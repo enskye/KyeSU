@@ -1,5 +1,7 @@
 package me.weishu.kernelsu.ui.screen.module
 
+import me.weishu.kernelsu.ui.component.material.SymbolIcon
+import me.weishu.kernelsu.ui.component.material.RoundedSymbol
 import me.weishu.kernelsu.ui.component.material.ExpressiveBottomSheet
 import me.weishu.kernelsu.ui.component.material.dismissAction
 import androidx.compose.ui.semantics.contentDescription
@@ -52,16 +54,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.outlined.Cloud
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.ButtonDefaults
@@ -70,7 +62,6 @@ import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
@@ -336,8 +327,8 @@ fun ModulePagerMaterial(
                     IconButton(
                         onClick = { actions.onOpenRepo() }
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Cloud,
+                        SymbolIcon(
+                            symbol = RoundedSymbol.Cloud,
                             contentDescription = stringResource(id = R.string.module_repos)
                         )
                     }
@@ -347,8 +338,8 @@ fun ModulePagerMaterial(
                     IconButton(
                         onClick = { showDropdown = true }
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.MoreVert,
+                        SymbolIcon(
+                            symbol = RoundedSymbol.MoreVert,
                             contentDescription = stringResource(id = R.string.settings)
                         )
                         DropdownMenuPopup(
@@ -365,8 +356,8 @@ fun ModulePagerMaterial(
                                         text = { Text(stringResource(resId)) },
                                         selected = uiState.sortById == byId,
                                         selectedLeadingIcon = {
-                                            Icon(
-                                                Icons.Filled.Check,
+                                            SymbolIcon(
+                                                RoundedSymbol.Check,
                                                 contentDescription = null,
                                                 modifier = Modifier.size(MenuDefaults.LeadingIconSize),
                                             )
@@ -387,8 +378,8 @@ fun ModulePagerMaterial(
                                     text = { Text(stringResource(R.string.module_sort_action_first)) },
                                     checked = uiState.sortActionFirst,
                                     checkedLeadingIcon = {
-                                        Icon(
-                                            Icons.Filled.Check,
+                                        SymbolIcon(
+                                            RoundedSymbol.Check,
                                             modifier = Modifier.size(MenuDefaults.LeadingIconSize),
                                             contentDescription = null,
                                         )
@@ -403,8 +394,8 @@ fun ModulePagerMaterial(
                                     text = { Text(stringResource(R.string.module_sort_enabled_first)) },
                                     checked = uiState.sortEnabledFirst,
                                     checkedLeadingIcon = {
-                                        Icon(
-                                            Icons.Filled.Check,
+                                        SymbolIcon(
+                                            RoundedSymbol.Check,
                                             modifier = Modifier.size(MenuDefaults.LeadingIconSize),
                                             contentDescription = null,
                                         )
@@ -458,7 +449,7 @@ fun ModulePagerMaterial(
                         }
                         selectZipLauncher.launch(intent)
                     },
-                    icon = { Icon(Icons.Filled.Add, moduleInstall) },
+                    icon = { SymbolIcon(RoundedSymbol.Add, moduleInstall) },
                     text = { Text(text = moduleInstall) },
                 )
             }
@@ -696,8 +687,8 @@ private fun ModuleShortcutSheet(
                         onClick = shortcutState::resetIconToDefault,
                         modifier = Modifier.padding(start = 12.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Refresh,
+                        SymbolIcon(
+                            symbol = RoundedSymbol.Refresh,
                             contentDescription = null,
                             modifier = Modifier.size(24.dp),
                         )
@@ -930,7 +921,7 @@ private fun ModuleItem(
                             closeSearch()
                         },
                         onLongClick = { onAddShortcut(ShortcutType.Action) },
-                    ) { Icon(Icons.Outlined.PlayArrow, null, Modifier.size(20.dp)) }
+                    ) { SymbolIcon(RoundedSymbol.PlayArrow, null, Modifier.size(20.dp)) }
                     val open = if (!module.hasWebUi) null else CardAction(
                         label = stringResource(R.string.open),
                         onClick = {
@@ -938,7 +929,7 @@ private fun ModuleItem(
                             closeSearch()
                         },
                         onLongClick = { onAddShortcut(ShortcutType.WebUI) },
-                    ) { Icon(Icons.Outlined.Code, null, Modifier.size(20.dp)) }
+                    ) { SymbolIcon(RoundedSymbol.Code, null, Modifier.size(20.dp)) }
 
                     if (action != null && open != null) {
                         ConnectedActions(action, open)
@@ -962,9 +953,9 @@ private fun ModuleItem(
                             onClick = onUpdate,
                             contentPadding = ButtonDefaults.TextButtonContentPadding
                         ) {
-                            Icon(
+                            SymbolIcon(
                                 modifier = Modifier.size(20.dp),
-                                imageVector = Icons.Outlined.Download,
+                                symbol = RoundedSymbol.Download,
                                 contentDescription = null
                             )
                             if (!module.hasActionScript || !module.hasWebUi) {
@@ -986,17 +977,17 @@ private fun ModuleItem(
                     contentPadding = ButtonDefaults.TextButtonContentPadding
                 ) {
                     if (!module.remove) {
-                        Icon(
+                        SymbolIcon(
                             modifier = Modifier.size(20.dp),
-                            imageVector = Icons.Outlined.Delete,
+                            symbol = RoundedSymbol.Delete,
                             contentDescription = null,
                         )
                     } else {
-                        Icon(
+                        SymbolIcon(
                             modifier = Modifier
                                 .size(20.dp)
                                 .rotate(180f),
-                            imageVector = Icons.Outlined.Refresh,
+                            symbol = RoundedSymbol.Refresh,
                             contentDescription = null,
                         )
                     }

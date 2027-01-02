@@ -1,5 +1,7 @@
 package me.weishu.kernelsu.ui.component.bottombar
 
+import me.weishu.kernelsu.ui.component.material.SymbolIcon
+import me.weishu.kernelsu.ui.component.material.RoundedSymbol
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -9,18 +11,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.MenuOpen
-import androidx.compose.material.icons.filled.Extension
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.outlined.Extension
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -67,10 +57,10 @@ internal fun NavigationRailMaterial(
     val mainPagerState = LocalMainPagerState.current
 
     val items = listOf(
-        Triple(R.string.home, Icons.Filled.Home, Icons.Outlined.Home),
-        Triple(R.string.superuser, Icons.Filled.Shield, Icons.Outlined.Shield),
-        Triple(R.string.module, Icons.Filled.Extension, Icons.Outlined.Extension),
-        Triple(R.string.settings, Icons.Filled.Settings, Icons.Outlined.Settings)
+        R.string.home to RoundedSymbol.Home,
+        R.string.superuser to RoundedSymbol.Shield,
+        R.string.module to RoundedSymbol.Extension,
+        R.string.settings to RoundedSymbol.Settings
     )
 
     val scope = rememberCoroutineScope()
@@ -96,8 +86,8 @@ internal fun NavigationRailMaterial(
                     }
                 },
             ) {
-                Icon(
-                    if (expanded) Icons.AutoMirrored.Filled.MenuOpen else Icons.Filled.Menu,
+                SymbolIcon(
+                    if (expanded) RoundedSymbol.MenuOpen else RoundedSymbol.Menu,
                     contentDescription = stringResource(
                         if (expanded) R.string.nav_rail_collapse else R.string.nav_rail_expand
                     )
@@ -105,7 +95,7 @@ internal fun NavigationRailMaterial(
             }
         },
     ) {
-        items.forEachIndexed { index, (label, selectedIcon, unselectedIcon) ->
+        items.forEachIndexed { index, (label, symbol) ->
             val selected = mainPagerState.selectedPage == index
             WideNavigationRailItem(
                 railExpanded = expanded,
@@ -117,7 +107,8 @@ internal fun NavigationRailMaterial(
                 },
                 icon = {
                     NavigationIconWithBadge(
-                        icon = if (selected) selectedIcon else unselectedIcon,
+                        icon = symbol,
+                        selected = selected,
                         contentDescription = stringResource(label),
                         badge = badgeFor(index, navigationBadge),
                     )

@@ -1,5 +1,7 @@
 package me.weishu.kernelsu.ui.screen.superuser
 
+import me.weishu.kernelsu.ui.component.material.SymbolIcon
+import me.weishu.kernelsu.ui.component.material.RoundedSymbol
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -27,17 +29,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.automirrored.outlined.Article
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.CheckableDropdownMenuItem
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -151,8 +146,8 @@ fun SuperUserPagerMaterial(
                 },
                 navigationIcon = {
                     IconButton(onClick = actions.onOpenSulog) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.Article,
+                        SymbolIcon(
+                            symbol = RoundedSymbol.Article,
                             contentDescription = stringResource(R.string.settings_sulog)
                         )
                     }
@@ -161,8 +156,8 @@ fun SuperUserPagerMaterial(
                     var showSortMenu by remember { mutableStateOf(false) }
 
                     IconButton(onClick = { showSortMenu = true }) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.Sort,
+                        SymbolIcon(
+                            symbol = RoundedSymbol.Sort,
                             contentDescription = stringResource(R.string.menu_sort)
                         )
 
@@ -184,8 +179,8 @@ fun SuperUserPagerMaterial(
                                         text = { Text(stringResource(resId)) },
                                         selected = sortConfig.sortType == type,
                                         selectedLeadingIcon = {
-                                            Icon(
-                                                Icons.Filled.Check,
+                                            SymbolIcon(
+                                                RoundedSymbol.Check,
                                                 contentDescription = null,
                                                 modifier = Modifier.size(MenuDefaults.LeadingIconSize),
                                             )
@@ -210,8 +205,8 @@ fun SuperUserPagerMaterial(
                                     text = { Text(stringResource(R.string.sort_reverse)) },
                                     checked = sortConfig.reversed,
                                     checkedLeadingIcon = {
-                                        Icon(
-                                            Icons.Filled.Check,
+                                        SymbolIcon(
+                                            RoundedSymbol.Check,
                                             modifier = Modifier.size(MenuDefaults.LeadingIconSize),
                                             contentDescription = null,
                                         )
@@ -233,8 +228,8 @@ fun SuperUserPagerMaterial(
                     var showDropdown by remember { mutableStateOf(false) }
 
                     IconButton(onClick = { showDropdown = true }) {
-                        Icon(
-                            imageVector = Icons.Filled.MoreVert,
+                        SymbolIcon(
+                            symbol = RoundedSymbol.MoreVert,
                             contentDescription = stringResource(id = R.string.settings)
                         )
 
@@ -248,8 +243,8 @@ fun SuperUserPagerMaterial(
                                     text = { Text(stringResource(R.string.show_system_apps)) },
                                     checked = uiState.showSystemApps,
                                     checkedLeadingIcon = {
-                                        Icon(
-                                            Icons.Filled.Check,
+                                        SymbolIcon(
+                                            RoundedSymbol.Check,
                                             modifier = Modifier.size(MenuDefaults.LeadingIconSize),
                                             contentDescription = null,
                                         )
@@ -266,8 +261,8 @@ fun SuperUserPagerMaterial(
                                         text = { Text(stringResource(R.string.show_only_primary_user_apps)) },
                                         checked = uiState.showOnlyPrimaryUserApps,
                                         checkedLeadingIcon = {
-                                            Icon(
-                                                Icons.Filled.Check,
+                                            SymbolIcon(
+                                                RoundedSymbol.Check,
                                                 modifier = Modifier.size(MenuDefaults.LeadingIconSize),
                                                 contentDescription = null,
                                             )
@@ -500,8 +495,8 @@ private fun SimpleAppItem(
             )
         },
         trailingContent = {
-            Icon(
-                Icons.Filled.Remove,
+            SymbolIcon(
+                RoundedSymbol.Remove,
                 contentDescription = null,
                 modifier = Modifier.padding(end = 4.dp)
             )
