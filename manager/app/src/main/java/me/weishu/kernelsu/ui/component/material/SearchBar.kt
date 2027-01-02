@@ -52,7 +52,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.lerp as lerpColor
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.focus.FocusRequester
@@ -218,12 +218,33 @@ fun SearchAppBar(
 
         SearchBar(
             modifier = Modifier
-                .clipToBounds()
                 .then(searchBarScrollBehavior.searchBarScrollBehaviorModifier)
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                 .padding(horizontal = 16.dp)
-                .padding(top = 16.dp, bottom = 13.dp),
+                .padding(top = 16.dp, bottom = 13.dp)
+                .layout { measurable, constraints ->
+                    val field = measurable.measure(constraints)
+                    layout(field.width, field.height) {
+                        // Material translates the field by the full scroll offset and clips
+                        // its viewport. Keep the pill centered within the remaining space.
+                        val state = searchBarScrollBehavior.scrollState
+                        val full = -state.scrollOffsetLimit
+                        val hidden = (-state.scrollOffset).coerceIn(0f, full.coerceAtLeast(0f))
+                        val visible = if (full > 0f) 1f - hidden / full else 1f
+                        val reveal = ((visible - 0.45f) / 0.55f).coerceIn(0f, 1f)
+                        if (reveal > 0f) {
+                            field.placeWithLayer(0, 0) {
+                                val room = (full - hidden - 6.dp.toPx()).coerceAtLeast(0f)
+                                val fit = if (full > 0f && field.height > 0) room / field.height else 1f
+                                translationY = hidden / 2f
+                                scaleX = minOf(fit, 0.8f + 0.2f * reveal)
+                                scaleY = scaleX
+                                alpha = reveal * reveal * (3f - 2f * reveal)
+                            }
+                        }
+                    }
+                },
             state = searchBarState,
             inputField = { inputField(Modifier) },
             colors = SearchBarDefaults.colors(containerColor = searchBarColor),
