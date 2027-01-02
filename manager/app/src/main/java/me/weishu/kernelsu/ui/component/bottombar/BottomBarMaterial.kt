@@ -42,6 +42,10 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.hazeEffect
+import me.weishu.kernelsu.ui.component.material.LocalBarSource
+import me.weishu.kernelsu.ui.component.material.glassActionTint
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import me.weishu.kernelsu.Natives
@@ -86,11 +90,19 @@ fun BottomBarMaterial(navigationBadge: NavigationBadgeState, modifier: Modifier 
         Surface(
             modifier = Modifier.height(64.dp),
             shape = CircleShape,
-            color = colors.surfaceContainerHigh,
+            color = Color.Transparent,
             shadowElevation = 8.dp,
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = barPadding).selectableGroup(),
+                modifier = Modifier
+                    .hazeEffect(LocalBarSource.current) {
+                        backgroundColor = colors.surfaceContainer
+                        blurRadius = 20.dp
+                        noiseFactor = 0f
+                        tints = listOf(HazeTint(colors.surfaceContainerHigh.copy(alpha = 0.68f)))
+                    }
+                    .padding(horizontal = barPadding)
+                    .selectableGroup(),
                 horizontalArrangement = Arrangement.spacedBy(itemSpacing),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -108,7 +120,7 @@ fun BottomBarMaterial(navigationBadge: NavigationBadgeState, modifier: Modifier 
                         label = "navigation label width",
                     )
                     val background by animateColorAsState(
-                        if (selected) colors.secondaryContainer else colors.surfaceContainerHigh,
+                        if (selected) glassActionTint() else Color.Transparent,
                         animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
                         label = "navigation item background",
                     )

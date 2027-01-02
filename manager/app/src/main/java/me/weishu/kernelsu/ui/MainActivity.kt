@@ -98,6 +98,9 @@ import kotlinx.coroutines.withContext
 import me.weishu.kernelsu.Natives
 import me.weishu.kernelsu.R
 import me.weishu.kernelsu.ksuApp
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
+import me.weishu.kernelsu.ui.component.material.LocalBarSource
 import me.weishu.kernelsu.ui.component.bottombar.BottomBar
 import me.weishu.kernelsu.ui.component.bottombar.MainPagerState
 import me.weishu.kernelsu.ui.component.bottombar.NavigationBadgeState
@@ -477,6 +480,7 @@ fun MainScreen(
                 }
             }
         } else {
+            val navigationSource = rememberHazeState()
             val bottomBar = @Composable {
                 Box(
                     modifier = Modifier.fillMaxWidth()
@@ -489,10 +493,12 @@ fun MainScreen(
             }
 
             androidx.compose.material3.Scaffold(
-                bottomBar = bottomBar,
+                bottomBar = { CompositionLocalProvider(LocalBarSource provides navigationSource, content = bottomBar) },
                 containerColor = MaterialTheme.colorScheme.surfaceContainer
             ) { innerPadding ->
-                pagerContent(innerPadding.calculateBottomPadding())
+                Box(if (isFullFeatured) Modifier.hazeSource(navigationSource) else Modifier) {
+                    pagerContent(innerPadding.calculateBottomPadding())
+                }
             }
         }
     }
