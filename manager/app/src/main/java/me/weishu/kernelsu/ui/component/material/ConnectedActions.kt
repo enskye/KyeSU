@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.MaterialTheme
@@ -51,7 +52,7 @@ internal fun ConnectedActions(first: CardAction, second: CardAction) {
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(56.dp, 40.dp)
+                                .size(56.dp, ButtonDefaults.MinHeight)
                                 .semantics { contentDescription = action.label }
                                 .combinedClickable(
                                     interactionSource = source,

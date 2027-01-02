@@ -63,6 +63,7 @@ import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Button
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CheckableDropdownMenuItem
 import androidx.compose.material3.DropdownMenuGroup
@@ -956,7 +957,7 @@ private fun ModuleItem(
                     Row {
                         Button(
                             shapes = ButtonDefaults.shapes(),
-                            modifier = Modifier.defaultMinSize(52.dp, 32.dp),
+                            modifier = Modifier.defaultMinSize(52.dp, ButtonDefaults.MinHeight),
                             enabled = !module.remove,
                             onClick = onUpdate,
                             contentPadding = ButtonDefaults.TextButtonContentPadding
@@ -980,7 +981,7 @@ private fun ModuleItem(
 
                 FilledTonalButton(
                     shapes = ButtonDefaults.shapes(),
-                    modifier = Modifier.defaultMinSize(52.dp, 32.dp),
+                    modifier = Modifier.defaultMinSize(52.dp, ButtonDefaults.MinHeight),
                     onClick = onUninstallClicked,
                     contentPadding = ButtonDefaults.TextButtonContentPadding
                 ) {
@@ -1020,6 +1021,7 @@ private fun SingleModuleAction(action: CardAction, showLabel: Boolean) {
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
     )
     Surface(
+        modifier = Modifier.minimumInteractiveComponentSize(),
         shape = RoundedCornerShape(radius),
         color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,

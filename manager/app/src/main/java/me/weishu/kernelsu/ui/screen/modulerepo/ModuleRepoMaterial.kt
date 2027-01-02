@@ -899,7 +899,7 @@ private fun InfoLinkItem(
             {
                 FilledTonalButton(
                     shapes = ButtonDefaults.shapes(),
-                    modifier = Modifier.defaultMinSize(52.dp, 32.dp),
+                    modifier = Modifier.defaultMinSize(52.dp, ButtonDefaults.MinHeight),
                     onClick = { uriHandler.openUri(link) },
                     contentPadding = ButtonDefaults.TextButtonContentPadding
                 ) {
